@@ -1,1 +1,111 @@
 # Decision log — Weather Dashboard (Task 1)
+
+## 2026-12-13 — Reading the task and sketching the screen
+
+- **Did:** Read `docs/TASK.md`. Sketched the screen top to bottom; no code yet.
+- **Options considered:** Not a gated decision. Walked through Features 2–7 to find screen parts missing from the first sketch (units selector, loading/error states, saved-locations list with per-item status, Error Boundary trigger).
+- **Decision & justification:** Student's layout: search input + units selector + Search button; below it a weather card that also shows loading or error and has a "save" button; below that a list of saved locations, each with its units, "refresh" and "remove" buttons and its own loading state; a test button at the bottom that throws a render error caught by the Error Boundary. Search flow: Open-Meteo Geocoding API picks the most likely match, its coordinates go to the weather API. Temperature is converted to Celsius when stored.
+- **Concepts explained:** Open-Meteo needs coordinates, so search is two requests (geocoding, then weather).
+- **TODO:** Open questions from the sketch (see next session). Component decomposition decision not started.
+
+## 2026-12-13 — Where "city not found" is shown
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Show the message under the search input, or in the weather card. Criteria: where the user looks for the result of their search.
+- **Decision & justification:** In the weather card — "that is where the user expects to get the result."
+- **Concepts explained:** Open-Meteo returns weather as a WMO `weather_code` number (e.g. `0` clear, `61` light rain), so the UI needs a code-to-text/icon mapping. A `loading` status saved to `localStorage` describes a request that died with the page.
+- **TODO:** Open: `tempC` naming vs storing the value in the requested units; where WMO codes become text; status of restored items after reload; Error Boundary scope and recovery.
+
+## 2026-12-13 — Status of saved locations after a reload
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Refetch on load; reset to `idle` and show cached weather; mark as `error` ("loading interrupted"). Criteria: number of requests on page open, how stale the shown data may be, the "no duplicate requests" requirement.
+- **Decision & justification:** Reset restored items to `idle` and show the cached weather, zero requests on start — "many requests are not needed, and the weather does not change every 5 seconds."
+- **Concepts explained:** A `loading` status saved before a reload describes a request that no longer exists.
+- **TODO:** —
+
+## 2026-12-13 — Error Boundary scope and recovery
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Wrap the whole app (fallback replaces the whole screen) or only a part; recover with a page reload or with a reset inside the app. Criteria: what stays usable when one part fails, how the user gets back.
+- **Decision & justification:** Wrap the weather card; the fallback has a "reset" button that clears the error through state — "the error does not take down the whole page, and the user recovers without a reload."
+- **Concepts explained:** —
+- **TODO:** Decide how the test button (at the bottom of the page) makes the card throw.
+
+## 2026-12-13 — Note: ambiguity in the task spec
+
+- **Note:** The spec fixes the field name `tempC` but also stores per-location `units` and fetches "in the selected units". Two readings: (A) `tempC` holds the value in the location's units; (B) `tempC` is always Celsius and is converted for display. Student to choose and justify; may ask the course in Discord.
+
+## 2026-12-13 — Units of the stored temperature (`tempC`)
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** (A) `tempC` holds the value in the location's units, as returned by the API; (B) `tempC` is always Celsius, converted for display. Criteria: what the spec fixes, what a reader of the code will understand, where conversion errors can happen.
+- **Decision & justification:** A — store the value exactly as the API returned it in the requested units; "it is the source of truth", and `units` says how to read it.
+- **Concepts explained:** —
+- **TODO:** Be ready to explain the `tempC` name vs stored units at the review.
+
+## 2026-12-13 — Where the WMO weather code becomes text
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Convert the code to text when storing, or store the code and convert at display. Criteria: what the fixed data shape holds, where the mapping lives.
+- **Decision & justification:** Store the numeric code; map it to a human-readable condition name at display.
+- **Concepts explained:** —
+- **TODO:** Which codes to cover, and what to show for an unknown code.
+
+## 2026-12-13 — Component decomposition
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Criteria: single responsibility, where state lives (lift it to the closest common parent of its readers and writers), testability through props, reuse. Reading: `docs/TASK.md` (Technical Requirements, item 3); react.dev "Sharing State Between Components".
+- **Decision & justification:**
+  - `App` — composes the page, no props; holds saved locations (persisted via `localStorage`), the current weather and the debug "break the card" flag.
+  - `SearchBar` — input, units selector, Search button; local state: query and units.
+  - `WeatherCard` — spinner, error or weather with a Save button; no local state; props: weather, status, error, is-saved, `onSave`, break flag.
+  - `WeatherDisplay` — temperature with units, decoded weather code, icon; no local state; reused in `WeatherCard` and `SavedLocationItem`.
+  - `SavedLocations` — the list or an empty message; props: items, `onRefresh(id)`, `onRemove(id)`.
+  - `SavedLocationItem` — city, `WeatherDisplay`, refresh status, Refresh/Remove; props: the item, `onRefresh()`, `onRemove()` without arguments; no local state (the per-item status lives in the array).
+  - `ErrorBoundary` — props: children, `onReset`; state: has-error flag.
+  - Why, in the student's words: `WeatherDisplay` is reused in two places; the children have no local state, data lives in `App`.
+- **Concepts explained:** —
+- **TODO:** `SearchBar` props vs local state (one source of truth) and the submit callback; how `App` learns the units to save; how `isSaved` is computed (same city in other units?); `onReset` must also clear the break flag; where the fetch effects live (risk of a "god" `App`). `useState` vs `useReducer` for saved locations — not decided yet.
+
+## 2026-12-13 — Component decomposition: open questions closed
+
+- **Did:** Decision only; no code yet.
+- **Options considered:** Follow-up questions from the decomposition entry.
+- **Decision & justification:**
+  - `SearchBar` holds the only copy of `query` and `units` in its own state; it gets no city/units props; `App` learns about a search through `onSearch(query, units)`.
+  - `App` takes the units for a new saved location from the current search result object, where they were written when the search ran.
+  - `isSaved` uses a composite key: coordinates + units. Paris in Celsius and Paris in Fahrenheit are two different saved locations.
+  - `onReset` clears the "break" flag in `App`, "so the card does not throw again after recovery."
+  - Fetch effects should not sit inline in `App`: "with two fetch effects it would be overloaded with business logic." To be confirmed at the custom-hook decision point.
+- **Concepts explained:** Two copies of the same state (props and local state) mean two sources of truth.
+- **TODO:** Decide `useState` vs `useReducer` for saved locations; then custom hook vs inline for fetching.
+
+## 2026-12-13 — Implementation order and working mode
+
+- **Did:** Agreed on the order of implementation; no code yet. The student writes the code by hand; the AI explains, asks questions and reviews.
+- **Options considered:** Order follows dependencies; each step is one commit with its tests: 0 data types → 1 `SearchBar` → 2 `WeatherDisplay` + weather-code mapping → 3 API functions (no React) → 4 search via `useEffect` + `WeatherCard` (custom-hook decision first) → 5 saved-locations state + `SavedLocations`/`SavedLocationItem` (`useState` vs `useReducer` decision first) → 6 per-item refetch → 7 `useLocalStorage` → 8 Error Boundary → 9 coverage, deploy, PR.
+- **Decision & justification:** Unresolved (not student's call yet) — order proposed by the AI from dependencies; each step's design questions are answered by the student before its code.
+- **Concepts explained:** Commit history should reflect the process (one commit per step, not one at the end); tests target user-visible behavior.
+- **TODO:** Answer step 0 questions; `useState` vs `useReducer` before step 5; custom hook vs inline before step 4.
+
+## 2026-12-14 — Step 0: data types
+
+- **Did:** Decisions only; `src/types.ts` not written yet.
+- **Options considered:** (1) Where types live: one `src/types.ts`, next to the owning module, or inside components. Criteria: which modules import them, import cycles, where a reader looks. (2) Type of the current search result: reuse `SavedLocation`, a separate type, or a shared base that `SavedLocation` extends. Criteria: which fields the card needs, which only a saved item needs (`id`, `status`), how easily a result becomes a `SavedLocation`. (3) Raw Open-Meteo response types: only the fields the app reads, the full response, or no raw types. Criteria: which fields are read, what happens when the API shape changes, where the API/app boundary lies. Reading: `docs/TASK.md` Feature 4; Open-Meteo geocoding and forecast docs.
+- **Decision & justification:**
+  - One `src/types.ts` — "`Units`, `Status`, `SavedLocation` are used on all layers at once."
+  - Shared base + `SavedLocation` extends it — "removes duplicated fields in UI components."
+  - Raw response types describe only the fields the app reads — "protects the domain model from changes in unneeded parts of the response." (Confirmed by the student.)
+  - Raw Open-Meteo response types live next to the API functions in `api/`, not in `src/types.ts` — "outside the response parser nobody should know about them."
+- **Concepts explained:** —
+- **TODO:** Student writes `src/types.ts`; the extended `SavedLocation` must match the TASK.md shape field by field, optional fields included.
+
+## 2026-12-14 — Step 0: `src/types.ts` written and reviewed
+
+- **Did:** Student wrote `src/types.ts`: `Units`, `Status`, `WeatherMetrics`, base `WeatherLocation`, `SavedLocation extends WeatherLocation`. First version differed from the spec (nested `coordinates`, required `weather`, `weatherCode`, no `fetchedAt`, `error: string | null`, extra `country`/`windSpeed`/`humidity`, a `SearchState` type); the student fixed it after review. The result matches TASK.md Feature 4 field by field.
+- **Options considered:** Review questions: keep or drop fields the UI does not read; `RequestStatus` vs the spec's `Status` name; define the search state now or at step 4.
+- **Decision & justification:** Student dropped the extra fields, renamed the type back to `Status`, and removed `SearchState` (search state is deferred to step 4). Declined by student — choices made in code, no reasons given yet; justification owed.
+- **Concepts explained:** An optional field (`error?: string`) and a nullable field (`error: string | null`) are different contracts, e.g. in what `JSON.stringify` writes to `localStorage`.
+- **Explain-back (student):** "A derived interface (`SavedLocation`) cannot weaken a required property of its base (`WeatherLocation`)", so `weather` must be optional in the base. Whether the search card needs a narrowed type (e.g. `Required<Pick<WeatherLocation, 'weather'>>`) or `status === 'success'` is enough is left for step 4.
+- **TODO:** Search-state type at step 4, including the narrowing question.
