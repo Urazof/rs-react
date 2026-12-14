@@ -17,9 +17,9 @@ export function isLocationSaved(
 }
 
 export function savedLocationsReducer(
-  state: SavedLocation[],
+  state: readonly SavedLocation[],
   action: SavedLocationsAction,
-): SavedLocation[] {
+): readonly SavedLocation[] {
   switch (action.type) {
     case 'ADD': {
       if (isLocationSaved(state, action.payload)) {

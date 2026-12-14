@@ -264,3 +264,13 @@
 - **Decision & justification:** Pending — student answers the review questions.
 - **Concepts explained:** —
 - **TODO:** Answer review questions; commit step 5.
+- **Update (student):**
+  - `REMOVE` returns the original `state` when nothing was removed (`next.length === state.length`); the test now uses `toBe(initial)`.
+  - `readonly` on the reducer's parameter and return type — "the compiler will forbid any accidental mutation of the input array." Not applied in the code yet.
+  - `SavedLocationItem` calls `onRemove(id)` — a deliberate change from the decomposition: "passing `id` from `SavedLocationItem` lets `SavedLocations` pass down one stable `onRemove` callback."
+  - Remove buttons get `aria-label={`Remove ${name}`}`.
+  - `SavedLocationItem.test.tsx` added. 41 tests pass; lint, type-check, format clean; 99.15% statements, 96.1% branches.
+  - `readonly` attempt: TS4104 "The type 'readonly SavedLocation[]' is 'readonly' and cannot be assigned to the mutable type 'SavedLocation[]'" (readonly parameter, mutable return type); student removed `readonly` — "the compiler did not let it through."
+- **Concepts explained:** TS4104 means a readonly value is returned where a mutable type is promised; the parameter and return types must agree.
+- **Update (student):** `readonly` restored on both the parameter and the return type of `savedLocationsReducer`. 41 tests pass; lint, type-check, format clean.
+- **TODO:** Commit step 5. Next: step 6, per-item refetch (`REFRESH_*` actions, effect per item).
