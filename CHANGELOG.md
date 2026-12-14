@@ -170,3 +170,24 @@
 - **Concepts explained:** An index type that claims every key exists hides `undefined` from the compiler.
 - **TODO:** Commit step 2.
 - **Update:** Fixed and formatted. 15 tests pass; lint, type-check and format clean.
+
+## 2026-12-14 — Step 3: API functions — decisions
+
+- **Did:** Decisions only; no code yet. Step 2 committed (`f847b44`, `46f1a63`).
+- **Options considered:** (1) Two functions composed by the caller vs one `searchWeather(query, units)`. Criteria: refetch of a saved item with known coordinates, testing each part. (2) `throw new Error(...)` vs a discriminated union `{ ok: true, data } | { ok: false, error }`. Criteria: handling in `useEffect`, telling apart "not found" / network failure / `!response.ok`, where the user text is built. (3) `signal: AbortSignal` now or later. Criteria: rewrite cost at step 4, what to do with `AbortError`. (4) `vi.spyOn`/`vi.stubGlobal` on `fetch` vs MSW. Criteria: setup, closeness to real HTTP, reuse in component tests. Reading: `docs/README.md` Vitest/MSW links; Open-Meteo docs.
+- **Decision & justification:**
+  - Two functions, `geocodeCity` and `fetchWeather`, composed by the caller — "when a saved location is refreshed, the coordinates are already known and geocoding is not needed."
+  - Discriminated union with the user-facing error text built in the API layer — "in `useEffect` the result is checked with a simple `if (!res.ok)`, and all branches ('city not found', network failure, `!response.ok`) are handled explicitly and turned into clear messages."
+  - Both functions accept `signal?: AbortSignal` — "adding the optional `signal` from the start keeps the API contracts unchanged."
+  - Abort: the API layer rethrows `AbortError` (does not mask it as a network error when `signal?.aborted`); the effect has one guard check after `await`.
+  - Network mocked with `vi.spyOn(globalThis, 'fetch')` / `vi.stubGlobal('fetch', ...)` — "it is built into Vitest."
+- **Concepts explained:** —
+- **TODO:** A rethrown `AbortError` rejects the promise the effect awaits: decide where it is caught so it does not become an unhandled rejection (clean-console requirement). Write `api/` and its tests.
+
+## 2026-12-14 — Step 3: code review
+
+- **Did:** Student wrote `src/api/weather.ts` (raw response types with only the read fields, `ApiResult<T>` union, `geocodeCity`, `fetchWeather`, `AbortError` rethrown) and `src/api/weather.test.ts` (fetch mocked with `vi.stubGlobal`). 24 tests pass; lint, type-check and format clean; `weather.ts` 96.77% statements.
+- **Options considered:** Review findings: both base URLs are `https://open-meteo.com` (not the API endpoints), and no test checks the URL; invalid JSON from `response.json()` is reported as a network error; error texts include raw HTTP status codes (human-readable requirement); the "missing `results`" case is named in a test but not tested; invalid forecast data (line 105) not covered; no test checks that `signal` reaches `fetch`.
+- **Decision & justification:** Pending — student answers the review questions.
+- **Concepts explained:** Mocked `fetch` hides a wrong URL unless a test asserts the request.
+- **TODO:** Fix the URLs; answer review questions; commit step 3.
