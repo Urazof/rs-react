@@ -191,3 +191,9 @@
 - **Decision & justification:** Pending — student answers the review questions.
 - **Concepts explained:** Mocked `fetch` hides a wrong URL unless a test asserts the request.
 - **TODO:** Fix the URLs; answer review questions; commit step 3.
+- **Update (student):** URLs fixed (`geocoding-api.open-meteo.com/v1/search`, `api.open-meteo.com/v1/forecast`); tests now assert the full endpoint and that `signal` reaches `fetch`; "missing `results`" and invalid-forecast cases tested; both functions build URLs with `URLSearchParams` — "both endpoints should be built the same way." 24 tests pass; lint, type-check and format clean.
+- **Decision & justification:**
+  - Invalid JSON is reported with the same message as a network failure — "for the end user the difference between a network failure and a corrupted server response does not matter."
+  - Error texts are plain messages ("Unable to search for city right now", "Unable to load weather forecast…"); the HTTP status is not shown, or goes into the error element's `title` for debugging.
+  - Why the tests missed the URL — "the stub replaced `fetch` and tests checked only query parameters, not the base URL." The proposed `startsWith('https://open-meteo.com')` check would not have caught this bug (the wrong URL starts with it); the tests as written assert the full endpoint.
+- **Concepts explained:** A test assertion must be strict enough to fail on the bug it targets.
