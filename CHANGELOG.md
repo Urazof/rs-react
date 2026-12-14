@@ -166,6 +166,7 @@
 
 - **Did:** Student wrote `src/weather/codes.ts` (`getWeatherInfo`, full WMO table, "Unknown weather" fallback), `src/components/WeatherDisplay.tsx` (rounded temperature with °C/°F by `units`, emoji `aria-hidden`, `title` with the WMO code) and tests for both. 15 tests pass; lint and type-check clean; `oxfmt --check` fails on all 4 new files.
 - **Options considered:** Review question: the type `Record<number, WeatherInfo>` claims every number has an entry, so `WMO_CODES[999]` is typed `WeatherInfo` while it is `undefined` at runtime (`noUncheckedIndexedAccess` is off).
-- **Decision & justification:** Pending — student answers the review question.
-- **Concepts explained:** —
-- **TODO:** Run `pnpm format`; answer the index-type question; commit step 2.
+- **Decision & justification:** `Partial<Record<number, WeatherInfo>>` — "so the change stays local" (vs `Map` or the project-wide `noUncheckedIndexedAccess` flag).
+- **Concepts explained:** An index type that claims every key exists hides `undefined` from the compiler.
+- **TODO:** Commit step 2.
+- **Update:** Fixed and formatted. 15 tests pass; lint, type-check and format clean.
