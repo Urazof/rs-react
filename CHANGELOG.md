@@ -274,3 +274,11 @@
 - **Concepts explained:** TS4104 means a readonly value is returned where a mutable type is promised; the parameter and return types must agree.
 - **Update (student):** `readonly` restored on both the parameter and the return type of `savedLocationsReducer`. 41 tests pass; lint, type-check, format clean.
 - **TODO:** Commit step 5. Next: step 6, per-item refetch (`REFRESH_*` actions, effect per item).
+
+## 2026-12-15 — Tooling: pre-commit hook runs all checks
+
+- **Did:** AI updated `.husky/pre-commit` (tooling, no design choice in app code): `pnpm exec oxfmt --check .` → `pnpm lint` → `pnpm exec tsc --noEmit` → `pnpm test` → `pnpm verify:harness`. Before, pre-commit ran only lint and format; types were checked only in `pnpm build`, tests only on pre-push. Ran the hook once: all checks pass. `pre-push` unchanged.
+- **Options considered:** (a) add type-check to pre-commit, keep tests on pre-push; (b) all checks on pre-commit; (c) no change. Criteria: seconds per commit, commit frequency, where catching an error is cheaper.
+- **Decision & justification:** (b), starting with the formatter. Declined by student — no reason given; justification owed. Format runs in `--check` mode: a writing `oxfmt` would change files after staging, and those changes would not be in the commit.
+- **Concepts explained:** —
+- **TODO:** Student's reason for (b).
