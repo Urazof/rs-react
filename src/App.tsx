@@ -6,15 +6,18 @@
  * assistant, and build it in small, understood steps. Replace this component as
  * you go, and record each decision in CHANGELOG.md.
  */
+import { SearchBar } from './components/SearchBar';
+import { WeatherCard } from './components/WeatherCard';
+import { useWeatherSearch } from './hooks/useWeatherSearch';
+
 export function App() {
+  const { state, search } = useWeatherSearch();
+
   return (
     <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+      <h1>Weather Dashboard</h1>
+      <SearchBar onSearch={search} isLoading={state.status === 'loading'} />
+      <WeatherCard state={state} />
     </main>
   );
 }

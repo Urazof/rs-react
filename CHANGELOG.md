@@ -197,3 +197,46 @@
   - Error texts are plain messages ("Unable to search for city right now", "Unable to load weather forecast…"); the HTTP status is not shown, or goes into the error element's `title` for debugging.
   - Why the tests missed the URL — "the stub replaced `fetch` and tests checked only query parameters, not the base URL." The proposed `startsWith('https://open-meteo.com')` check would not have caught this bug (the wrong URL starts with it); the tests as written assert the full endpoint.
 - **Concepts explained:** A test assertion must be strict enough to fail on the bug it targets.
+
+## 2026-12-14 — Step 4: search via `useEffect` — decisions
+
+- **Did:** Decisions only; no code yet. Step 3 committed (`2b2b8f8`, `d086e08`).
+- **Options considered:** (1) Custom hook vs inline in `App`. Criteria: testing the search logic apart from markup, reuse, size of `App`. (2) Effect triggered by a request object in state vs fetching from the `onSearch` handler (Feature 6 requires `useEffect`); repeated identical search. (3) Where `AbortError` is caught. Reading: `docs/hooks.md` — Custom Hooks; Basic Hooks (`useEffect`, cleanup, fetching).
+- **Decision & justification:**
+  - Custom hook `useWeatherSearch` in `src/hooks/useWeatherSearch.ts` — "it isolates the async cycle."
+  - The effect depends on a request object in state (`{ query, units, requestId }`), updated by a `search(query, units)` callback; a new `requestId` makes a repeated identical search re-run the effect.
+  - `AbortError` is caught in the `catch` of the async function inside `useEffect`, "so the promise does not become an unhandled rejection."
+- **Concepts explained:** —
+- **TODO:** Shape of the hook's return value and of the search state (narrowing question from step 0); skipping the effect when there is no request yet; `WeatherCard`.
+- **Update (student):**
+  - Search state is a discriminated union on `status`: `{ status: 'idle' } | { status: 'loading' } | { status: 'success'; data: WeatherLocation } | { status: 'error'; error: string }` — "it rules out impossible states at compile time." Closes the narrowing question from step 0.
+  - First render: `request === null`, the effect returns early (`if (!request) return;`) without network calls; `WeatherCard` shows a friendly prompt for `idle`.
+  - StrictMode: student expects 2 requests in DevTools (first canceled, second succeeds). Open point: StrictMode re-runs effects only on mount, when `request` is `null`; and one search is two sequential requests (geocoding, then forecast).
+- **Concepts explained:** StrictMode in development mounts, unmounts and remounts a component, so mount effects and their cleanup run twice.
+- **Update (student):** StrictMode corrected: on mount `params` is `null`, the guard returns both times, 0 requests. One search runs the effect once with two sequential requests (geocoding, forecast); one shared `controller.signal` goes to both "so the abort works at any stage of the chain."
+
+## 2026-12-14 — Step 4: code review
+
+- **Did:** Student wrote `src/hooks/useWeatherSearch.ts` (union state, `{ query, units, attempt }` params, effect with `AbortController`, abort guard) and `src/components/WeatherCard.tsx` (idle prompt, `<output>` loading, `role="alert"` error, success with `WeatherDisplay`), with tests. 32 tests pass; lint, type-check, format clean. Hook coverage: 85.71% statements, 44.44% branches (lines 18, 34, 76–77 uncovered). `App` not wired yet.
+- **Options considered:** Review questions: `isAbortError` duplicated in `api/weather.ts` and the hook; the unmount test reads `result.current` after unmount and spies on a warning React no longer prints, so it may pass without the abort guard; the "new search" test does not check that a late Berlin response cannot overwrite London; lines 76–77 handle an error the API layer never throws; `WeatherCard` still checks `weather ?` on success (step-0 narrowing question).
+- **Decision & justification:** Pending — student answers the review questions.
+- **Concepts explained:** —
+- **TODO:** Answer review questions; wire `SearchBar` + `useWeatherSearch` + `WeatherCard` in `App`; check Network in `pnpm dev`; commit step 4.
+- **Update (student):**
+  - `isAbortError` exported from `src/api/weather.ts`; the hook copy removed — "a second copy is not needed."
+  - Unmount test: "would not fail — `result.current` freezes on the last snapshot before unmount."
+  - Race test: control Berlin's promise by hand, finish London, then resolve Berlin late and check the state stays London. Written as `createDeferred` test.
+  - "Unexpected error" branch called dead code; now the `catch` rethrows non-abort errors.
+  - Narrowing done in the hook: `LoadedWeatherLocation = WeatherLocation & { weather: WeatherMetrics }` for `success`; `WeatherCard` no longer checks `weather ?` — "narrow the type right in `WeatherSearchState`."
+  - `App` wires `SearchBar` (`isLoading` from `status === 'loading'`) → `useWeatherSearch` → `WeatherCard`; `App.test.tsx` tests the search flow.
+- **Review (AI):** 29 tests pass (was 32); lint, type-check, format clean. The hook test file now holds only the race test: success, error, cancellation and unmount tests were removed; hook coverage 88.88% statements, 75% branches (lines 27, 74–75). The rethrow in `catch` turns into an unhandled rejection from `void run(params)`. The race test resolves Berlin and awaits one microtask, which may not let Berlin's chain finish; check by removing the abort guard.
+- **Update (student):** Hook tests rewritten: success, geocoding error, forecast error, race (Berlin resolved late, awaited with `setTimeout(0)`), unmount (signal aborted and no forecast `fetch` after unmount). `executeSearch` now stops after geocoding when `signal.aborted`, returning `{ status: 'error', error: 'Aborted' }`. The `catch` sets an "Unexpected error" state again instead of rethrowing. 33 tests pass; type-check and format clean; 1 lint warning (`max-lines-per-function`, race test 55 lines). Hook coverage 92.59% statements, 77.77% branches (lines 74–75 uncovered).
+- **Open:** the abort case is encoded as an error state named "Aborted"; lines 74–75 were called dead code but are kept; mutation check of the race test not reported yet.
+- **Update (student):**
+  - Abort: `signal.throwIfAborted()` after each `await` in `executeSearch` instead of returning `{ status: 'error', error: 'Aborted' }`; the existing `catch` ignores the `AbortError`. The `if (!controller.signal.aborted)` guard in `run` removed.
+  - Mutation check: with both guards removed, the race test fails.
+  - `pnpm dev` Network matches the prediction: 0 requests on page load, 2 per search.
+  - Race test shortened with `mockGeoResponse`/`mockWeatherResponse` factories; lint clean.
+- **Review (AI):** The race test now fails (`expected 'loading' to be 'success'`): both `search` calls were moved into one `act`, so React batches them and the effect runs once. Reason for keeping the "Unexpected error" branch still owed.
+- **Update (student):** Race test split back into two `act` calls — "two separate `act` calls make the effect run twice and create a real race." Guard `if (!controller.signal.aborted)` before `setState(nextState)` restored — an abort can land between `executeSearch` returning and `setState`. "Unexpected error" state removed; the `catch` now holds an empty `if (!isAbortError(error)) {}` with a comment. 33 tests pass; lint, type-check, format clean; hook 100% statements, 83.33% branches.
+- **Concepts explained:** React batches state updates made in the same event (or the same `act`), so two `setParams` calls produce one render and one effect run.
