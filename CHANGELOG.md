@@ -109,3 +109,43 @@
 - **Concepts explained:** An optional field (`error?: string`) and a nullable field (`error: string | null`) are different contracts, e.g. in what `JSON.stringify` writes to `localStorage`.
 - **Explain-back (student):** "A derived interface (`SavedLocation`) cannot weaken a required property of its base (`WeatherLocation`)", so `weather` must be optional in the base. Whether the search card needs a narrowed type (e.g. `Required<Pick<WeatherLocation, 'weather'>>`) or `status === 'success'` is enough is left for step 4.
 - **TODO:** Search-state type at step 4, including the narrowing question.
+
+## 2026-12-14 — Step 1: `SearchBar` behavior
+
+- **Did:** Decisions only; `SearchBar` not written yet. Step 0 committed (`b6a3bfe`); lint, format and build clean.
+- **Options considered:** (1) Trigger: `<form onSubmit>` vs `onClick` on the button. Criteria: Enter key, screen reader, `userEvent` test. (2) Empty or whitespace input: disabled button, silent no-op, or submit with a hint. Criteria: what the user sees, where validation lives, extra requests. (3) During loading: `SearchBar` unaware, or an `isLoading`-style prop that disables the button. Criteria: "no duplicate requests", second copy of state, prop count. (4) Test queries: `getByRole`/`getByLabelText` vs `data-testid`. Criteria: user-visible behavior vs implementation detail. Reading: react.dev `<form>` and "Responding to Events"; `docs/README.md` RTL links.
+- **Decision & justification:**
+  - `<form onSubmit>` with `e.preventDefault()` and a `type="submit"` button — "supports submitting with Enter out of the box, without catching the key by hand."
+  - The hint disappears on the next input in the field (`onChange`) — "the user immediately sees a reaction to fixing the error."
+  - The hint is a third piece of `SearchBar` local state (`validationError: string | null` or `showError: boolean`; final type chosen in code).
+  - Empty input: submit goes through, `SearchBar` checks `query.trim()` and shows a hint such as "Enter a city name" — "the user immediately sees a clear reason."
+  - One boolean loading prop disables the button — "does not duplicate state, adds only one boolean prop and reliably protects against repeated clicks and the 'no duplicate requests' requirement."
+  - Tests use `getByRole` and `getByLabelText`, with a visible `<label>` or `aria-label` on the input and the units selector. Reason implied: query the UI the way the user perceives it.
+- **Concepts explained:** —
+  - Hint state is `showError: boolean`; the text "Please enter a city name" lives in JSX — "there is one error text, and it shows only for an empty or whitespace field on submit, so a flag is cleaner."
+- **TODO:** Write `SearchBar` and its tests.
+
+## 2026-12-14 — Step 1: `SearchBar` written, first review
+
+- **Did:** Student wrote `src/components/SearchBar.tsx` and `src/components/SearchBar.test.tsx` (5 tests: submit by button and by Enter with trimmed query and units, hint on empty input, hint hides on typing, button disabled while loading). Tests pass; type-check clean; `pnpm lint` reports 12 warnings (10 × `require-unicode-regexp`, 2 × `max-lines-per-function`).
+- **Options considered:** Review questions: the `as Units` cast in the units handler; whether Enter submits while loading; how to bring the component and the test `describe` under the 50-line limit.
+- **Decision & justification:** Pending — student answers the review questions.
+- **Concepts explained:** —
+- **TODO:** Fix lint warnings; answer review questions; commit step 1.
+
+## 2026-12-14 — Step 1: `SearchBar` second review
+
+- **Did:** Tests updated: `u` flag added, split into two `describe` blocks, new test "Enter while loading does not call `onSearch`". `SearchBar.tsx` on disk unchanged (no `UnitsSelect`/`CityInput`, still `as Units`, no `isLoading` check), so 1 lint warning remains (`max-lines-per-function`, 64 lines). 5 tests pass.
+- **Options considered:** —
+- **Decision & justification:**
+  - Split: extract `UnitsSelect` and `CityInput` subcomponents in the same file. Reason not given yet.
+  - Replace `as Units` with a type guard — "with `as` the compiler stays silent if an `<option>` value changes, and an invalid string reaches the API request at runtime."
+  - Student's claim: a disabled submit button does not stop Enter from submitting the form, so `handleSubmit` needs `if (isLoading) return;`. The new test passes without that check, which contradicts the claim; student to reconcile.
+  - `setShowError(false)` can be called without the `if`.
+- **Concepts explained:** —
+- **TODO:** Save the component changes; reconcile the Enter test result with the explanation; commit step 1.
+- **Update (student):** Reconciled: with a disabled default button the browser does not run implicit submission on Enter, and `userEvent` follows that algorithm, so the test passes without the check. `if (isLoading) return;` stays as a guard against programmatic submission (`form.requestSubmit()`), which bypasses the button. `CityInput` and `UnitsSelect` — "each subcomponent encapsulates one input field with its `<label>` and ARIA attributes."
+- **Concepts explained:** HTML implicit submission is skipped when the form's default button is disabled.
+- **Update:** Component saved: `CityInput`, `UnitsSelect`, `isUnits` type guard, `isLoading` guard in `handleSubmit`, unconditional `setShowError(false)`. Tests 5/5, lint 0 warnings, type-check and format clean. `SearchBar.tsx` coverage: 95.83% statements, 86.66% branches; line 73 (the `isLoading` guard) not covered.
+- **Decision (student):** Keep the `if (isLoading) return;` guard and leave it uncovered; no `fireEvent.submit` test — "tests check only user behavior through `userEvent`."
+- **TODO:** Commit step 1. Next: step 2, `WeatherDisplay` + WMO code mapping.
