@@ -1,11 +1,13 @@
-import type { WeatherSearchState } from '../hooks/useWeatherSearch';
+import type { LoadedWeatherLocation, WeatherSearchState } from '../hooks/useWeatherSearch';
 import { WeatherDisplay } from './WeatherDisplay';
 
 export interface WeatherCardProps {
   state: WeatherSearchState;
+  isSaved: boolean;
+  onSave: (location: LoadedWeatherLocation) => void;
 }
 
-export function WeatherCard({ state }: WeatherCardProps) {
+export function WeatherCard({ state, isSaved, onSave }: WeatherCardProps) {
   if (state.status === 'idle') {
     return <p>Enter a city name above to check the current weather.</p>;
   }
@@ -24,6 +26,9 @@ export function WeatherCard({ state }: WeatherCardProps) {
     <article aria-label={`Weather in ${name}`}>
       <h2>{name}</h2>
       <WeatherDisplay tempC={weather.tempC} units={units} code={weather.code} />
+      <button type="button" disabled={isSaved} onClick={() => onSave(state.data)}>
+        {isSaved ? 'Saved' : 'Save'}
+      </button>
     </article>
   );
 }

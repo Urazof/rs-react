@@ -1,14 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { App } from './App';
 
-describe('App weather search flow', () => {
+describe('App saved locations flow', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('searches for a city and displays current weather', async () => {
+  it('shows empty state initially, saves searched city, and removes it', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -26,13 +26,21 @@ describe('App weather search flow', () => {
     );
 
     render(<App />);
-    expect(screen.getByText(/enter a city name/iu)).toBeInTheDocument();
+    const savedSection = screen.getByRole('region', { name: /saved locations/iu });
+    expect(within(savedSection).getByText(/no saved locations yet/iu)).toBeInTheDocument();
 
     await user.type(screen.getByRole('textbox', { name: /city/iu }), 'Tokyo');
     await user.click(screen.getByRole('button', { name: /search/iu }));
 
-    expect(await screen.findByRole('heading', { name: 'Tokyo' })).toBeInTheDocument();
-    expect(screen.getByText('22°C')).toBeInTheDocument();
-    expect(screen.getByText(/clear sky/iu)).toBeInTheDocument();
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await user.click(saveButton);
+
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
+    expect(within(savedSection).getByRole('heading', { name: 'Tokyo' })).toBeInTheDocument();
+    expect(within(savedSection).getByText('22°C')).toBeInTheDocument();
+
+    await user.click(within(savedSection).getByRole('button', { name: 'Remove Tokyo' }));
+    expect(within(savedSection).getByText(/no saved locations yet/iu)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 });

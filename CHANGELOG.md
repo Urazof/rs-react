@@ -242,3 +242,25 @@
 - **Concepts explained:** React batches state updates made in the same event (or the same `act`), so two `setParams` calls produce one render and one effect run.
 - **Decision & justification:** `catch` without a condition, with a comment that only `AbortError` can reach it — "it shows the reader that exceptions in `executeSearch` come only from a cancel through `AbortController` or `signal.throwIfAborted()`." 33 tests pass; lint, type-check, format clean.
 - **TODO:** Commit step 4. Next: step 5, `useState` vs `useReducer` for saved locations.
+
+## 2026-12-15 — Step 5: `useState` vs `useReducer` for saved locations
+
+- **Did:** Decision only; no code yet. Step 4 committed (`b2ecde1`, `64f1795`).
+- **Options considered:** `useState` vs `useReducer` for `SavedLocation[]`. Criteria: consistency of add / remove / refresh; expressing each item's `idle → loading → success/error` lifecycle and ruling out impossible transitions; unit-testing the update logic without rendering; fit with per-item refetch (step 6) and `useLocalStorage` (step 7). Reading: `docs/hooks.md` — Basic Hooks (`useState`), Advanced Hooks (`useReducer`); react.dev "Extracting State Logic into a Reducer".
+- **Decision & justification:** `useReducer` — "all array transitions are collected in one pure reducer function"; the item lifecycle is explicit actions `REFRESH_START → REFRESH_SUCCESS / REFRESH_ERROR`, "where on `loading` or `error` I control whether the old weather is kept"; "the reducer is a pure synchronous function, so removing an item or moving to `error` is checked by ordinary unit tests"; at step 6 items dispatch events as their requests finish, at step 7 the reducer gets a lazy initial state from `localStorage` and syncs it when the array changes.
+- **Concepts explained:** —
+- **TODO:** Action set for step 5; where the `id` is generated; duplicate add; where the reducer module lives.
+- **Update (student):**
+  - Step 5 has only `ADD` and `REMOVE`; `REFRESH_*` deferred to step 6 — "so as not to create dead code without UI and not to lower branch coverage before it is really used."
+  - The `id` (`crypto.randomUUID()` or a composite key) is created by the caller before `dispatch`, keeping the reducer pure.
+  - Duplicate check by coordinates + units lives both in an `isLocationSaved` selector (UI disables or hides "Save") and as a guard in the `ADD` branch of the reducer.
+  - Module `src/state/savedLocations.ts` exports `SavedLocationsAction` (discriminated union), the pure `savedLocationsReducer` and `isLocationSaved`.
+  - `id` from `crypto.randomUUID()` (not a composite key); a new item is saved with `status: 'success'` because its weather is already loaded.
+
+## 2026-12-15 — Step 5: code review
+
+- **Did:** Student wrote `src/state/savedLocations.ts` (`ADD` with duplicate guard, `REMOVE`, `isLocationSaved`) with reducer unit tests; `SavedLocations` (empty message, list) and `SavedLocationItem` (name, `WeatherDisplay`, Remove); Save/Saved button in `WeatherCard` driven by `isSaved`; `App` wires `useReducer`, `handleSave` (adds `id` and `status`), `handleRemove`; `App.test.tsx` covers save → list → remove. 39 tests pass; lint, type-check, format clean; total coverage 99.15% statements, 94.66% branches.
+- **Options considered:** Review questions: `REMOVE` of a missing `id` returns a new array (test uses `toEqual`, not `toBe`); reducer state is mutable `SavedLocation[]` while the selector takes `readonly`; `SavedLocationItem` now calls `onRemove(id)`, the decomposition said `onRemove()` without arguments; several "Remove" buttons share one accessible name; `SavedLocationItem` has no own tests (its "No weather data" branch is uncovered).
+- **Decision & justification:** Pending — student answers the review questions.
+- **Concepts explained:** —
+- **TODO:** Answer review questions; commit step 5.
