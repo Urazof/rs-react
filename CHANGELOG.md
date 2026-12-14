@@ -149,3 +149,23 @@
 - **Update:** Component saved: `CityInput`, `UnitsSelect`, `isUnits` type guard, `isLoading` guard in `handleSubmit`, unconditional `setShowError(false)`. Tests 5/5, lint 0 warnings, type-check and format clean. `SearchBar.tsx` coverage: 95.83% statements, 86.66% branches; line 73 (the `isLoading` guard) not covered.
 - **Decision (student):** Keep the `if (isLoading) return;` guard and leave it uncovered; no `fireEvent.submit` test — "tests check only user behavior through `userEvent`."
 - **TODO:** Commit step 1. Next: step 2, `WeatherDisplay` + WMO code mapping.
+
+## 2026-12-14 — Step 2: `WeatherDisplay` and WMO code mapping
+
+- **Did:** Decisions only; no code yet. Step 1 committed (`9ade652`).
+- **Options considered:** (1) Coverage: the full WMO table from the Open-Meteo docs, or only groups. Criteria: table size, what the user sees, number of tests. (2) Unknown code: "Unknown", the raw number, or hide the line. Criteria: clarity for the user, help in debugging. (3) Mapping location: a pure function in its own module, or inside `WeatherDisplay`. Criteria: testing without React, reuse. (4) Icon: emoji, SVG files, or CSS. Criteria: accessibility, weight. Reading: Open-Meteo docs, "WMO Weather interpretation codes".
+- **Decision & justification:**
+  - Full WMO table — "it is only ~30 lines in an isolated dictionary."
+  - Unknown code: the user sees "Unknown weather"; no console logging (TASK.md Feature 3 requires a clean console); the raw code is exposed in a `title` tooltip such as `WMO code: ${code}` for debugging. Options weighed: log only in dev, no log + `title`, always log.
+  - The mapping is a pure function in its own module — "so it can be covered by unit tests quickly."
+  - Icons: emoji with `aria-hidden="true"` next to the text description. Reason implied: the text carries the meaning for screen readers.
+- **Concepts explained:** —
+- **TODO:** Write the mapping module, `WeatherDisplay` and their tests.
+
+## 2026-12-14 — Step 2: code review
+
+- **Did:** Student wrote `src/weather/codes.ts` (`getWeatherInfo`, full WMO table, "Unknown weather" fallback), `src/components/WeatherDisplay.tsx` (rounded temperature with °C/°F by `units`, emoji `aria-hidden`, `title` with the WMO code) and tests for both. 15 tests pass; lint and type-check clean; `oxfmt --check` fails on all 4 new files.
+- **Options considered:** Review question: the type `Record<number, WeatherInfo>` claims every number has an entry, so `WMO_CODES[999]` is typed `WeatherInfo` while it is `undefined` at runtime (`noUncheckedIndexedAccess` is off).
+- **Decision & justification:** Pending — student answers the review question.
+- **Concepts explained:** —
+- **TODO:** Run `pnpm format`; answer the index-type question; commit step 2.
