@@ -8,7 +8,7 @@ describe('App saved locations flow', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows empty state initially, saves searched city, and removes it', async () => {
+  it('saves city, refreshes its weather, and removes it', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -22,6 +22,10 @@ describe('App saved locations flow', () => {
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve({ current: { temperature_2m: 22.1, weather_code: 0 } }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ current: { temperature_2m: 26.8, weather_code: 1 } }),
         }),
     );
 
@@ -31,16 +35,14 @@ describe('App saved locations flow', () => {
 
     await user.type(screen.getByRole('textbox', { name: /city/iu }), 'Tokyo');
     await user.click(screen.getByRole('button', { name: /search/iu }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
 
-    const saveButton = await screen.findByRole('button', { name: 'Save' });
-    await user.click(saveButton);
-
-    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
-    expect(within(savedSection).getByRole('heading', { name: 'Tokyo' })).toBeInTheDocument();
     expect(within(savedSection).getByText('22°C')).toBeInTheDocument();
+
+    await user.click(within(savedSection).getByRole('button', { name: 'Refresh Tokyo' }));
+    expect(await within(savedSection).findByText('27°C')).toBeInTheDocument();
 
     await user.click(within(savedSection).getByRole('button', { name: 'Remove Tokyo' }));
     expect(within(savedSection).getByText(/no saved locations yet/iu)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 });

@@ -282,3 +282,47 @@
 - **Decision & justification:** (b), starting with the formatter. Declined by student — no reason given; justification owed. Format runs in `--check` mode: a writing `oxfmt` would change files after staging, and those changes would not be in the commit.
 - **Concepts explained:** —
 - **TODO:** Student's reason for (b).
+
+## 2026-12-15 — Step 6: per-item refetch — decisions
+
+- **Did:** Decisions only; no code yet. Step 5 committed (`9d24187`, `af14f32`); pre-commit tooling committed (`064cc93`).
+- **Options considered:** (1) Trigger: click handler fetches directly; click dispatches `REFRESH_START` and an effect reacts to `status === 'loading'`; request object per item. (2) Effect location: inside `SavedLocationItem`, a separate hook, or `App`. (3) Reducer: what `REFRESH_*` do with old `weather`, with an item already `loading`, with a removed item, and where `fetchedAt` is set. Criteria: Feature 6 (effects, cleanup, no duplicate requests), per-item `AbortController`, size of `App`, purity of the reducer. Reading: `docs/hooks.md` — Basic Hooks, Advanced Hooks.
+- **Decision & justification:**
+  - Pre-commit (from the tooling entry): "one command per commit is more convenient" — justification given.
+  - Trigger: click only dispatches `REFRESH_START`; a `useEffect` reacts to the item's `status === 'loading'`; the request runs strictly inside the effect, with a cleanup function.
+  - Effect lives inside `SavedLocationItem`; each instance creates its own `AbortController` and calls `abort()` on cleanup (including removal).
+  - Old `weather` is kept unchanged in `loading` and `error`.
+  - `REFRESH_START` for an item already `loading` returns the original `state` reference.
+  - A late response for a removed item: the reducer checks the `id` and returns the unchanged `state`.
+  - `fetchedAt` is set only in the API layer (`src/api/weather.ts:118`).
+  - Reasons for the trigger, location and old-weather choices not given yet.
+- **Concepts explained:** —
+- **TODO:** Reasons for trigger/location choices; how the item reports a result to the reducer; what happens to `error` on start and on success; write reducer actions and tests first.
+- **Update (student):**
+  - Why effect on `status === 'loading'`: it fulfils Feature 6 (request through `useEffect` with cleanup) and blocks duplicates on double click, "since `status` is already `'loading'`". The cleanup `abort()` on `loading → success` is "completely safe, because the request has already finished."
+  - `SavedLocationItem` gets explicit props `onRefresh`, `onRefreshSuccess`, `onRefreshError` instead of `dispatch` — "so the item does not know the reducer's structure and actions, and is easy to test."
+  - Not answered yet: what `REFRESH_START` / `REFRESH_SUCCESS` do with the `error` field.
+- **TODO:** `error` field behavior; effect dependency list and callback stability; then reducer actions + tests.
+- **Update (student):**
+  - `error`: on `REFRESH_START` the old error disappears at once and the loading indicator shows in its place. `REFRESH_SUCCESS` and the old `weather` on `error`/`loading` as logged above.
+  - Effect dependencies: handlers in `App` are wrapped (stable), and `SavedLocationItem` additionally keeps the latest callbacks in `useRef`. Reason not given yet; both mechanisms together are to be justified.
+- **TODO:** Why both `useCallback` in `App` and `useRef` in the item; when `ref.current` is updated; then reducer actions + tests.
+- **Update (student):**
+  - `useRef` for callbacks removed; stable handlers via `useCallback` in `App`, and `onRefreshSuccess` / `onRefreshError` stay in the effect's dependency array.
+  - Writing or reading `ref.current` during render is not allowed — "it makes the render unpredictable."
+- **Concepts explained:** An effect re-runs when any dependency changes, so a callback recreated on every render aborts and restarts the request; the item now relies on its caller passing stable callbacks.
+- **TODO:** Callback signatures (`id` as argument, like `onRemove(id)`); student writes reducer `REFRESH_*` actions + tests.
+
+## 2026-12-15 — Step 6a: reducer `REFRESH_*` review
+
+- **Did:** Student wrote `REFRESH_START` / `REFRESH_SUCCESS` / `REFRESH_ERROR` in `src/state/savedLocations.ts` with tests. 9 tests pass; lint, type-check, format clean. Callback signatures: `onRefresh(id)`, `onRefreshSuccess(id, weather)`, `onRefreshError(id, message)`.
+- **Options considered:** Review: the `REFRESH_START` test uses `toEqual` with `...initial[0]`, so it may pass without clearing `error`; `REFRESH_SUCCESS`/`ERROR` apply to an item in any status; merged tests have several reasons to fail.
+- **Decision & justification:**
+  - Make the `error`-clearing test strict — "`toEqual` with `...initial[0]` misses the case where `error: 'Old error'` is not cleared."
+  - Guard `SUCCESS`/`ERROR` with a `status === 'loading'` check (student wrote `if (!target || target.status !== 'loading')`; to confirm it goes into `SUCCESS`/`ERROR`, not `START`, where the condition is reversed).
+  - Split the merged tests into 4 separate `it` blocks.
+- **Concepts explained:** `toEqual` treats a missing key and `undefined` as equal.
+- **TODO:** Apply the three fixes; then `SavedLocationItem` tests first, then the effect.
+- **Update (student):** Confirmed: `REFRESH_START` stays unchanged (`status === 'loading'` returns the same `state`); the `status !== 'loading'` guard goes only into `REFRESH_SUCCESS` and `REFRESH_ERROR`.
+- **Update (student):** Mutation check done: without `error: undefined` in `handleRefreshStart`, the assertion `expect(next[0]?.error).toBeUndefined()` fails with "expected 'Old error' to be undefined". Merged tests split into separate `it` blocks. `SUCCESS`/`ERROR` guard `status !== 'loading'` added; `START` unchanged.
+- **TODO:** Commit step 6a. Step 6b: `SavedLocationItem` tests first, then the effect with `AbortController` and the Refresh button; wire `App`.

@@ -7,6 +7,7 @@
  * you go, and record each decision in CHANGELOG.md.
  */
 import { useReducer, useCallback } from 'react';
+import type { WeatherMetrics } from './types';
 import { SearchBar } from './components/SearchBar';
 import { WeatherCard } from './components/WeatherCard';
 import { SavedLocations } from './components/SavedLocations';
@@ -32,6 +33,18 @@ export function App() {
     dispatch({ type: 'REMOVE', id });
   }, []);
 
+  const handleRefresh = useCallback((id: string) => {
+    dispatch({ type: 'REFRESH_START', id });
+  }, []);
+
+  const handleRefreshSuccess = useCallback((id: string, weather: WeatherMetrics) => {
+    dispatch({ type: 'REFRESH_SUCCESS', id, weather });
+  }, []);
+
+  const handleRefreshError = useCallback((id: string, error: string) => {
+    dispatch({ type: 'REFRESH_ERROR', id, error });
+  }, []);
+
   const currentIsSaved =
     state.status === 'success' ? isLocationSaved(savedLocations, state.data) : false;
 
@@ -40,7 +53,13 @@ export function App() {
       <h1>Weather Dashboard</h1>
       <SearchBar onSearch={search} isLoading={state.status === 'loading'} />
       <WeatherCard state={state} isSaved={currentIsSaved} onSave={handleSave} />
-      <SavedLocations locations={savedLocations} onRemove={handleRemove} />
+      <SavedLocations
+        locations={savedLocations}
+        onRefresh={handleRefresh}
+        onRefreshSuccess={handleRefreshSuccess}
+        onRefreshError={handleRefreshError}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
