@@ -353,3 +353,16 @@
 - **Did:** Student wrote `src/hooks/useLocalStorage.ts`, `parseSavedLocations` in `src/state/savedLocations.ts`, the `useSavedLocations` wiring in `src/App.tsx`, and tests for all three. 61 tests pass; lint and type-check clean; coverage 97.97% statements, 91.24% branches. AI ran `oxfmt` on two files (formatting only).
 - **Options considered:** Review limited to bugs and requirement violations; none found.
 - **TODO:** Step 8, Error Boundary.
+
+## 2026-12-16 — Step 8: Error Boundary — decisions
+
+- **Did:** Decisions only; no code yet. Step 7 committed (`f1e479f`).
+- **Options considered:** (1) Fallback content. (2) Where and how to log. (3) Where the test button's `throw` happens. (4) What the tests check and how to keep their output clean. Reading: `docs/README.md` — Error Boundary link.
+- **Decision & justification:** Declined by student — justification owed. Chosen: fallback "Something went wrong while displaying the weather" with the reset button decided earlier; `console.error(error, info.componentStack)` only inside a lifecycle method; `throw` during render of a child inside `ErrorBoundary`; tests check the fallback, the `console.error` call and the restored UI after reset.
+- **TODO:** Student writes tests (red first), then `ErrorBoundary`, the test button and the break flag.
+
+## 2026-12-16 — Step 8: code review
+
+- **Did:** Student wrote `src/components/ErrorBoundary.tsx` with tests, the `shouldCrash` prop on `WeatherCard`, the crash button and flag in `src/App.tsx`, and an app-level recovery test. 64 tests pass; lint, type-check, format clean; coverage 98.12% statements, 91.54% branches.
+- **Options considered:** Review limited to bugs and requirement violations; none found. The code logs `console.error(error, info)`, while the decision named `info.componentStack`; both include the component stack.
+- **TODO:** Step 9: deploy and PR into `functional-components`.

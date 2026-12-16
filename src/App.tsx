@@ -6,11 +6,12 @@
  * assistant, and build it in small, understood steps. Replace this component as
  * you go, and record each decision in CHANGELOG.md.
  */
-import { useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import type { SavedLocation, WeatherMetrics } from './types';
 import { SearchBar } from './components/SearchBar';
 import { WeatherCard } from './components/WeatherCard';
 import { SavedLocations } from './components/SavedLocations';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useWeatherSearch, type LoadedWeatherLocation } from './hooks/useWeatherSearch';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import {
@@ -64,6 +65,12 @@ function useSavedLocations() {
 export function App() {
   const { state, search } = useWeatherSearch();
   const { locations, save, remove, refresh, refreshSuccess, refreshError } = useSavedLocations();
+  const [simulateCrash, setSimulateCrash] = useState(false);
+
+  const handleResetCrash = useCallback(() => {
+    setSimulateCrash(false);
+  }, []);
+
   const currentIsSaved =
     state.status === 'success' ? isLocationSaved(locations, state.data) : false;
 
@@ -71,7 +78,14 @@ export function App() {
     <main>
       <h1>Weather Dashboard</h1>
       <SearchBar onSearch={search} isLoading={state.status === 'loading'} />
-      <WeatherCard state={state} isSaved={currentIsSaved} onSave={save} />
+      <ErrorBoundary onReset={handleResetCrash}>
+        <WeatherCard
+          state={state}
+          isSaved={currentIsSaved}
+          onSave={save}
+          shouldCrash={simulateCrash}
+        />
+      </ErrorBoundary>
       <SavedLocations
         locations={locations}
         onRefresh={refresh}
@@ -79,6 +93,11 @@ export function App() {
         onRefreshError={refreshError}
         onRemove={remove}
       />
+      <footer>
+        <button type="button" onClick={() => setSimulateCrash(true)}>
+          Simulate weather card crash
+        </button>
+      </footer>
     </main>
   );
 }

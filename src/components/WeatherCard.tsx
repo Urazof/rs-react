@@ -5,9 +5,14 @@ export interface WeatherCardProps {
   state: WeatherSearchState;
   isSaved: boolean;
   onSave: (location: LoadedWeatherLocation) => void;
+  shouldCrash?: boolean;
 }
 
-export function WeatherCard({ state, isSaved, onSave }: WeatherCardProps) {
+export function WeatherCard({ state, isSaved, onSave, shouldCrash = false }: WeatherCardProps) {
+  if (shouldCrash) {
+    throw new Error('Simulated WeatherCard render error');
+  }
+
   if (state.status === 'idle') {
     return <p>Enter a city name above to check the current weather.</p>;
   }

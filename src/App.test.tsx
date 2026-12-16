@@ -80,3 +80,24 @@ describe('App persistence across reloads', () => {
     expect(within(savedSection).getByRole('button', { name: 'Refresh Oslo' })).toBeEnabled();
   });
 });
+
+describe('App ErrorBoundary recovery', () => {
+  it('catches simulated crash in WeatherCard and recovers when clicking Try again', async () => {
+    const user = userEvent.setup();
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /simulate weather card crash/iu }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/something went wrong/iu);
+    expect(consoleSpy).toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /try again/iu }));
+
+    expect(screen.getByText(/enter a city name/iu)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    consoleSpy.mockRestore();
+  });
+});
