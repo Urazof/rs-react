@@ -1,3 +1,5 @@
-pnpm verify:harness
+pnpm exec oxfmt .
 pnpm lint
-pnpm format
+pnpm exec tsc --noEmit
+pnpm test
+pnpm verify:harness
