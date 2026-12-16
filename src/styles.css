@@ -1,0 +1,147 @@
+/* One centered column; colors follow the system theme. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f6f9, #14171c);
+  --card: light-dark(#fff, #1e232b);
+  --text: light-dark(#1c2330, #e6e9ef);
+  --border: light-dark(#d5dbe4, #343b47);
+  --accent: light-dark(#1d5fd1, #7aa8ff);
+  --error: light-dark(#b3261e, #ff8a80);
+  font-family: system-ui, sans-serif;
+  background: var(--page);
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+form,
+article,
+li,
+main [role='alert']:not(form *, li *) {
+  padding: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+/* City field takes the free space; the hint gets its own line. */
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+form > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+form > div:first-child {
+  flex: 1 1 12rem;
+}
+
+form > p {
+  flex-basis: 100%;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+button {
+  cursor: pointer;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[role='alert'] {
+  color: var(--error);
+}
+
+article,
+li,
+main > section,
+main [role='alert']:not(form *, li *) {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+main > section {
+  justify-items: stretch;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Refresh and Remove share one row. */
+li {
+  grid-template-columns: auto 1fr;
+}
+
+li > :not(button) {
+  grid-column: 1 / -1;
+}
+
+footer {
+  text-align: center;
+}
+
+@media (max-width: 30rem) {
+  main {
+    padding: 1rem 0.75rem;
+  }
+
+  form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  form > div:first-child {
+    flex-basis: auto;
+  }
+}

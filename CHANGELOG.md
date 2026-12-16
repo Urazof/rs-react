@@ -366,3 +366,16 @@
 - **Did:** Student wrote `src/components/ErrorBoundary.tsx` with tests, the `shouldCrash` prop on `WeatherCard`, the crash button and flag in `src/App.tsx`, and an app-level recovery test. 64 tests pass; lint, type-check, format clean; coverage 98.12% statements, 91.54% branches.
 - **Options considered:** Review limited to bugs and requirement violations; none found. The code logs `console.error(error, info)`, while the decision named `info.componentStack`; both include the component stack.
 - **TODO:** Step 9: deploy and PR into `functional-components`.
+
+## 2026-12-16 — Step 9: deployment
+
+- **Did:** Student chose GitHub Pages, added `deploy.yml` and `base` in `vite.config.ts`. AI then found that the course workflow on `main` already publishes the module to `https://urazof.github.io/rs-react/functional-components/` after a green CI run; the site and its script answer 200. An own deploy workflow would replace the whole site. AI's earlier deployment advice missed this workflow.
+- **Decision & justification:** GitHub Pages. Declined by student — justification owed.
+- **TODO:** Remove `deploy.yml` and `base`; update the PR description.
+
+## 2026-12-16 — Styling
+
+- **Did:** AI wrote `src/styles.css` (plain CSS) on the student's request and imported it in `src/main.tsx`.
+- **Options considered:** One column vs two; light, dark or system theme; phone layout or not.
+- **Decision & justification:** One centered column, system theme, media query for phones. Declined by student — justification owed.
+- **Concepts explained:** A `workflow_run` workflow runs from the default branch (`main`) after `CI` succeeds on the module branch.
