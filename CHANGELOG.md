@@ -326,3 +326,14 @@
 - **Update (student):** Confirmed: `REFRESH_START` stays unchanged (`status === 'loading'` returns the same `state`); the `status !== 'loading'` guard goes only into `REFRESH_SUCCESS` and `REFRESH_ERROR`.
 - **Update (student):** Mutation check done: without `error: undefined` in `handleRefreshStart`, the assertion `expect(next[0]?.error).toBeUndefined()` fails with "expected 'Old error' to be undefined". Merged tests split into separate `it` blocks. `SUCCESS`/`ERROR` guard `status !== 'loading'` added; `START` unchanged.
 - **TODO:** Commit step 6a. Step 6b: `SavedLocationItem` tests first, then the effect with `AbortController` and the Refresh button; wire `App`.
+- **Update (student):** Effect in `SavedLocationItem` reads `status`, `id`, `latitude`, `longitude`, `units`, `onRefreshSuccess`, `onRefreshError`; all go into the dependency array. `abort()` on an already finished controller is a safe no-op. Unmount test: resolve a deferred `fetch` after `unmount()` and check `onRefreshSuccess` was not called.
+- **TODO:** Student writes `SavedLocationItem` tests (red first); mutation-check the unmount test by removing the abort/guard.
+
+## 2026-12-16 — Note: pace of the session
+
+- **Note:** Student asked to speed up and whether the coach's questions could be dropped. Design decisions stay with the student; agreed format: all questions of a step in one batch, one-line answers, no optional review questions.
+
+## 2026-12-16 — Step 6b: mutation check of the unmount test
+
+- **Did:** Student predicted both results; AI ran the two mutations and restored the file. (a) without `controller.abort()`: `expect(signals[0]?.aborted).toBe(true)` fails. (b) without the `if (controller.signal.aborted) return;` guard: `expect(onRefreshSuccess).not.toHaveBeenCalled()` fails. Both predictions matched.
+- **TODO:** Step 7 decisions (`useLocalStorage`).

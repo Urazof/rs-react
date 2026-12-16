@@ -57,7 +57,7 @@ describe('SavedLocationItem refresh success', () => {
     vi.unstubAllGlobals();
   });
 
-  it('disables Refresh button, fetches with coordinates and units, and calls onRefreshSuccess', async () => {
+  it('disables Refresh button, fetches once with coordinates and units, and calls onRefreshSuccess', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ current: { temperature_2m: 77, weather_code: 0 } }),
@@ -123,7 +123,7 @@ describe('SavedLocationItem refresh abort on unmount', () => {
     vi.unstubAllGlobals();
   });
 
-  it('aborts signal on unmount and ignores late response', async () => {
+  it('aborts signal on unmount and does not call callbacks on late resolution', async () => {
     let resolveFetch!: (value: unknown) => void;
     const signals: AbortSignal[] = [];
     const onRefreshSuccess = vi.fn();
