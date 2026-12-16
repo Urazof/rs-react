@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SavedLocation } from '../types';
-import { savedLocationsReducer, isLocationSaved } from './savedLocations';
+import { savedLocationsReducer, isLocationSaved, parseSavedLocations } from './savedLocations';
 
 function makeSavedLocation(overrides: Partial<SavedLocation> = {}): SavedLocation {
   return {
@@ -159,5 +159,44 @@ describe('savedLocationsReducer REFRESH_ERROR', () => {
         error: 'Network error',
       }),
     ).toBe(successList);
+  });
+});
+
+describe('parseSavedLocations', () => {
+  it('returns empty array when raw data is not an array', () => {
+    expect(parseSavedLocations({ a: 1 })).toEqual([]);
+    expect(parseSavedLocations('invalid')).toEqual([]);
+    expect(parseSavedLocations(null)).toEqual([]);
+  });
+
+  it('filters out invalid entries and resets valid items to idle status without error', () => {
+    const raw = [
+      { id: 'bad-item', name: 'Broken' },
+      {
+        id: 'uuid-1',
+        name: 'Berlin',
+        latitude: 52.52,
+        longitude: 13.41,
+        units: 'metric',
+        weather: { tempC: 20, code: 0, fetchedAt: 1700000000000 },
+        status: 'loading',
+        error: 'Previous error',
+      },
+    ];
+
+    const parsed = parseSavedLocations(raw);
+
+    expect(parsed).toEqual([
+      {
+        id: 'uuid-1',
+        name: 'Berlin',
+        latitude: 52.52,
+        longitude: 13.41,
+        units: 'metric',
+        weather: { tempC: 20, code: 0, fetchedAt: 1700000000000 },
+        status: 'idle',
+        error: undefined,
+      },
+    ]);
   });
 });

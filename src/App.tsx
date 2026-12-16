@@ -6,59 +6,78 @@
  * assistant, and build it in small, understood steps. Replace this component as
  * you go, and record each decision in CHANGELOG.md.
  */
-import { useReducer, useCallback } from 'react';
-import type { WeatherMetrics } from './types';
+import { useCallback } from 'react';
+import type { SavedLocation, WeatherMetrics } from './types';
 import { SearchBar } from './components/SearchBar';
 import { WeatherCard } from './components/WeatherCard';
 import { SavedLocations } from './components/SavedLocations';
 import { useWeatherSearch, type LoadedWeatherLocation } from './hooks/useWeatherSearch';
-import { savedLocationsReducer, isLocationSaved } from './state/savedLocations';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import {
+  savedLocationsReducer,
+  isLocationSaved,
+  parseSavedLocations,
+  type SavedLocationsAction,
+} from './state/savedLocations';
+
+const SAVED_LOCATIONS_KEY = 'weather-saved-locations';
+const EMPTY_LOCATIONS: readonly SavedLocation[] = [];
+
+function useSavedLocations() {
+  const [locations, setLocations] = useLocalStorage<readonly SavedLocation[]>(
+    SAVED_LOCATIONS_KEY,
+    EMPTY_LOCATIONS,
+    parseSavedLocations,
+  );
+
+  const dispatch = useCallback(
+    (action: SavedLocationsAction) => {
+      setLocations((prev) => savedLocationsReducer(prev, action));
+    },
+    [setLocations],
+  );
+
+  const save = useCallback(
+    (location: LoadedWeatherLocation) => {
+      dispatch({
+        type: 'ADD',
+        payload: { ...location, id: crypto.randomUUID(), status: 'success' },
+      });
+    },
+    [dispatch],
+  );
+
+  const remove = useCallback((id: string) => dispatch({ type: 'REMOVE', id }), [dispatch]);
+  const refresh = useCallback((id: string) => dispatch({ type: 'REFRESH_START', id }), [dispatch]);
+  const refreshSuccess = useCallback(
+    (id: string, weather: WeatherMetrics) => dispatch({ type: 'REFRESH_SUCCESS', id, weather }),
+    [dispatch],
+  );
+  const refreshError = useCallback(
+    (id: string, error: string) => dispatch({ type: 'REFRESH_ERROR', id, error }),
+    [dispatch],
+  );
+
+  return { locations, save, remove, refresh, refreshSuccess, refreshError };
+}
 
 export function App() {
   const { state, search } = useWeatherSearch();
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
-
-  const handleSave = useCallback((location: LoadedWeatherLocation) => {
-    dispatch({
-      type: 'ADD',
-      payload: {
-        ...location,
-        id: crypto.randomUUID(),
-        status: 'success',
-      },
-    });
-  }, []);
-
-  const handleRemove = useCallback((id: string) => {
-    dispatch({ type: 'REMOVE', id });
-  }, []);
-
-  const handleRefresh = useCallback((id: string) => {
-    dispatch({ type: 'REFRESH_START', id });
-  }, []);
-
-  const handleRefreshSuccess = useCallback((id: string, weather: WeatherMetrics) => {
-    dispatch({ type: 'REFRESH_SUCCESS', id, weather });
-  }, []);
-
-  const handleRefreshError = useCallback((id: string, error: string) => {
-    dispatch({ type: 'REFRESH_ERROR', id, error });
-  }, []);
-
+  const { locations, save, remove, refresh, refreshSuccess, refreshError } = useSavedLocations();
   const currentIsSaved =
-    state.status === 'success' ? isLocationSaved(savedLocations, state.data) : false;
+    state.status === 'success' ? isLocationSaved(locations, state.data) : false;
 
   return (
     <main>
       <h1>Weather Dashboard</h1>
       <SearchBar onSearch={search} isLoading={state.status === 'loading'} />
-      <WeatherCard state={state} isSaved={currentIsSaved} onSave={handleSave} />
+      <WeatherCard state={state} isSaved={currentIsSaved} onSave={save} />
       <SavedLocations
-        locations={savedLocations}
-        onRefresh={handleRefresh}
-        onRefreshSuccess={handleRefreshSuccess}
-        onRefreshError={handleRefreshError}
-        onRemove={handleRemove}
+        locations={locations}
+        onRefresh={refresh}
+        onRefreshSuccess={refreshSuccess}
+        onRefreshError={refreshError}
+        onRemove={remove}
       />
     </main>
   );

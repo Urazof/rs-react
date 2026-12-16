@@ -337,3 +337,19 @@
 
 - **Did:** Student predicted both results; AI ran the two mutations and restored the file. (a) without `controller.abort()`: `expect(signals[0]?.aborted).toBe(true)` fails. (b) without the `if (controller.signal.aborted) return;` guard: `expect(onRefreshSuccess).not.toHaveBeenCalled()` fails. Both predictions matched.
 - **TODO:** Step 7 decisions (`useLocalStorage`).
+
+## 2026-12-16 — Step 7: `useLocalStorage` — decisions
+
+- **Did:** Decisions only; no code yet. Step 6b committed (`56d9e70`).
+- **Options considered:** (1) Generic hook vs one for `SavedLocation[]`. (2) How the hook connects to `useReducer` with one source of truth. (3) Corrupted data in storage. (4) Where restored items get `status: 'idle'`. Reading: `docs/hooks.md` — Custom Hooks.
+- **Decision & justification:** Declined by student — justification owed. Chosen: generic hook; `savedLocations` passed from `useLocalStorage` into the reducer; `try/catch` returning `initialValue` silently, no console output; `status: 'idle'` and `error: undefined` set in a domain parser/initializer.
+- **Concepts explained:** —
+- **TODO:** Who holds the state and who writes to storage; valid JSON with a wrong shape; how the generic hook gets the domain parser.
+- **Update (student):** `useLocalStorage` is the only holder of the state; `dispatch(action)` calls `setStoredLocations((prev) => savedLocationsReducer(prev, action))`. `JSON.parse('{"a":1}')` does not throw, so `.map` in `SavedLocations` would fail with a `TypeError`. The hook takes an optional third argument `parse?: (raw: unknown) => T`, "so the generic hook does not know about `SavedLocation`". `parseSavedLocations(raw)` in `src/state/savedLocations.ts` checks `Array.isArray` and the required fields of each item, drops broken records (`[]` for a non-array) and sets `status: 'idle'`.
+- **TODO:** Student writes tests (red first), then the hook and the parser; keep the setter stable for the refresh effect.
+
+## 2026-12-16 — Step 7: code review
+
+- **Did:** Student wrote `src/hooks/useLocalStorage.ts`, `parseSavedLocations` in `src/state/savedLocations.ts`, the `useSavedLocations` wiring in `src/App.tsx`, and tests for all three. 61 tests pass; lint and type-check clean; coverage 97.97% statements, 91.24% branches. AI ran `oxfmt` on two files (formatting only).
+- **Options considered:** Review limited to bugs and requirement violations; none found.
+- **TODO:** Step 8, Error Boundary.

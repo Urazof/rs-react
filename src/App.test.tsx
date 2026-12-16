@@ -1,9 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { App } from './App';
 
-describe('App saved locations flow', () => {
+describe('App saved locations user flow', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -44,5 +48,35 @@ describe('App saved locations flow', () => {
 
     await user.click(within(savedSection).getByRole('button', { name: 'Remove Tokyo' }));
     expect(within(savedSection).getByText(/no saved locations yet/iu)).toBeInTheDocument();
+  });
+});
+
+describe('App persistence across reloads', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('restores saved locations from localStorage on initial render', () => {
+    window.localStorage.setItem(
+      'weather-saved-locations',
+      JSON.stringify([
+        {
+          id: 'saved-1',
+          name: 'Oslo',
+          latitude: 59.91,
+          longitude: 10.75,
+          units: 'metric',
+          weather: { tempC: 11.4, code: 2, fetchedAt: 1700000000000 },
+          status: 'loading',
+        },
+      ]),
+    );
+
+    render(<App />);
+    const savedSection = screen.getByRole('region', { name: /saved locations/iu });
+
+    expect(within(savedSection).getByRole('heading', { name: 'Oslo' })).toBeInTheDocument();
+    expect(within(savedSection).getByText('11°C')).toBeInTheDocument();
+    expect(within(savedSection).getByRole('button', { name: 'Refresh Oslo' })).toBeEnabled();
   });
 });

@@ -1,4 +1,4 @@
-import type { SavedLocation, WeatherLocation, WeatherMetrics } from '../types';
+import type { SavedLocation, Units, WeatherLocation, WeatherMetrics } from '../types';
 
 export type SavedLocationsAction =
   | { type: 'ADD'; payload: SavedLocation }
@@ -77,4 +77,46 @@ export function savedLocationsReducer(
     case 'REFRESH_ERROR':
       return handleRefreshError(state, action.id, action.error);
   }
+}
+
+function isUnits(value: unknown): value is Units {
+  return value === 'metric' || value === 'imperial';
+}
+
+function isWeatherMetrics(value: unknown): value is WeatherMetrics {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as WeatherMetrics).tempC === 'number' &&
+    typeof (value as WeatherMetrics).code === 'number' &&
+    typeof (value as WeatherMetrics).fetchedAt === 'number'
+  );
+}
+
+function isValidStoredItem(value: unknown): value is SavedLocation {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.id === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.latitude === 'number' &&
+    typeof item.longitude === 'number' &&
+    isUnits(item.units) &&
+    (item.weather === undefined || isWeatherMetrics(item.weather))
+  );
+}
+
+export function parseSavedLocations(raw: unknown): readonly SavedLocation[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .filter((item) => isValidStoredItem(item))
+    .map((item) => ({
+      ...item,
+      status: 'idle',
+      error: undefined,
+    }));
 }
