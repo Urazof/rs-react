@@ -39,3 +39,19 @@
 - **Decision & justification:** Tree: layout (header, nav) → list page → card (nested, beside the list); About; not found. `errorElement` on the card route, so an error replaces only the card — "an error replaces the block it is set on; on the outer frame only, the whole page would disappear". List loader: HTTP 404 means an empty list, any other failure is a real error. A missing page makes the loader redirect to the same URL with `page=1`. Opening a card does not reload the list because only the path changes; links must carry `page` and `search`. The list page shows the card's pending indicator while the navigation target is a `/details/` URL, because the card is not rendered yet.
 - **Concepts explained:** By default a route's loader re-runs when its own params change or when any search param changes (not only `page` and `search`), so a page change with a card open also reloads the card; `shouldRevalidate` can narrow this.
 - **TODO:** Concrete `path` values, index route for the empty place beside the list, and what the pending check reads (navigation state and target location).
+
+## 2026-12-20 — Slice 1: router and layout
+
+- **Did:** Student added `react-router`, `src/router.tsx` (`createBrowserRouter`: `Layout` with index, `about`, `*`), `src/components/Layout.tsx` (nav links and `<Outlet />`), placeholder pages in `src/pages/`, and `RouterProvider` in `src/main.tsx`.
+- **Options considered:** — (follows the logged router, mode and URL decisions)
+- **Decision & justification:** Unknown routes are a child `*` route inside `Layout`, so the header stays on the 404 page.
+- **Concepts explained:** `<Link>` changes the URL through the router without a page reload, so app state survives; `<a href>` reloads the page.
+- **TODO:** 404 page needs a link back to the app; unused `App.tsx` and its smoke test to replace; unused `router` dependency in `package.json` to check.
+
+## 2026-12-21 — Slice 2: list loader
+
+- **Did:** Student added the API adapter `src/api/characters.ts` (`fetchCharacters(page, search, signal)`, explicit types, HTTP 404 means an empty result), `src/pages/homeLoader.ts` (reads `page` and `search` from `request.url`, redirects to `page=1` when the page is missing or invalid, passes `request.signal`), wired it to the index route, and `HomePage` prints the names. Removed the unused `router` dependency.
+- **Options considered:** — (follows the logged route tree and loader decisions)
+- **Decision & justification:** Adapter and loader are separate modules; the loader only parses the URL and calls the adapter.
+- **Concepts explained:** A `loader` is a plain function run by the router before render, so it reads the URL from `request.url`; hooks such as `useSearchParams` work only inside components.
+- **TODO:** Pagination controls and search form; error element for failed list requests; 404 page link; replace `App.tsx` and its smoke test.
