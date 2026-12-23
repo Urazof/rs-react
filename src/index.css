@@ -1,0 +1,286 @@
+/* Global styles: plain CSS with variables; the palette switches with the system light/dark theme. */
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --text: #1c2030;
+  --muted: #667085;
+  --border: #dde1ea;
+  --accent: #2f6fed;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e6eefe;
+  --danger: #c0392b;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgb(16 24 40 / 8%), 0 1px 2px rgb(16 24 40 / 6%);
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141c;
+    --surface: #1c2030;
+    --text: #e8eaf2;
+    --muted: #98a2b3;
+    --border: #2b3045;
+    --accent: #6c9bff;
+    --accent-contrast: #0d1220;
+    --accent-soft: #26324f;
+    --danger: #ff8a7a;
+    --shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin: 0.5rem 0;
+  font-size: 1.25rem;
+}
+
+/* Frame: header with navigation and the page content */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+.app-nav a {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.app-nav a:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.app-nav a[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.app-main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+/* Home: the list on the left, the details card on the right */
+.catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 40rem) {
+  .catalog {
+    grid-template-columns: 1fr;
+  }
+}
+
+.catalog__list,
+.catalog__details > article,
+.catalog__details > section,
+.catalog__details > output {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem;
+}
+
+.catalog__details:empty {
+  display: none;
+}
+
+.catalog__details > output {
+  display: block;
+  color: var(--muted);
+}
+
+/* Search form */
+search {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+search form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input[type='search'] {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  padding: 0.55rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+/* Character list */
+.catalog__list ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog__list li a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.catalog__list li a:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+/* Pagination */
+nav[aria-label='Pagination'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+nav[aria-label='Pagination'] a {
+  min-width: 2rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-align: center;
+}
+
+nav[aria-label='Pagination'] a:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+nav[aria-label='Pagination'] a[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+/* Details card */
+article[aria-label='Character details'] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+article[aria-label='Character details'] > a {
+  justify-self: end;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+}
+
+article[aria-label='Character details'] img {
+  width: 100%;
+  max-width: 14rem;
+  height: auto;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+}
+
+/* Errors and empty states */
+[role='alert'] {
+  color: var(--danger);
+}
+
+[role='alert'] a {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+
+nav[aria-label='Pagination'] .pagination__gap {
+  align-self: center;
+  padding: 0 0.15rem;
+  color: var(--muted);
+}
