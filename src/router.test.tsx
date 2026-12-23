@@ -2,7 +2,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { routes } from './router.tsx';
 import { jsonResponse, listBody, makeCharacter, stubFetch } from './test/fixtures.ts';
 
@@ -21,8 +21,8 @@ function stubApi() {
   });
 }
 
-function renderRoutes(url: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [url] });
+function renderRoutes(url: string, basename?: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [url], basename });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -140,5 +140,34 @@ describe('other pages', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Back to the character list' }));
 
     expect(await screen.findByRole('link', { name: 'Rick Sanchez' })).toBeInTheDocument();
+  });
+});
+
+describe('served under a path prefix', () => {
+  const basename = '/rs-react/routing';
+
+  it('adds page=1 without doubling the prefix', async () => {
+    stubApi();
+    vi.stubEnv('BASE_URL', `${basename}/`);
+
+    const router = renderRoutes(`${basename}/details/2?search=smith`, basename);
+
+    expect(await screen.findByRole('article', { name: 'Character details' })).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      `${basename}/details/2?search=smith&page=1`,
+    );
+  });
+
+  it('builds links with the prefix and shows 404 for an unknown address', () => {
+    stubApi();
+    vi.stubEnv('BASE_URL', `${basename}/`);
+
+    renderRoutes(`${basename}/nowhere`, basename);
+
+    expect(screen.getByRole('heading', { name: '404' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the character list' })).toHaveAttribute(
+      'href',
+      basename,
+    );
   });
 });
