@@ -1,5 +1,6 @@
-// Route table: Layout wraps the list (with the nested details route), About and the catch-all 404.
-import { createBrowserRouter } from 'react-router';
+// Route table (exported for tests, which render it in a memory router) and the browser router built from it.
+// Layout wraps the list (with the nested details route), About and the catch-all 404.
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { Layout } from './components/Layout.tsx';
 import { AboutPage } from './pages/AboutPage.tsx';
 import { DetailsError } from './pages/DetailsError.tsx';
@@ -9,7 +10,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { homeLoader } from './pages/homeLoader.ts';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     Component: Layout,
@@ -32,4 +33,6 @@ export const router = createBrowserRouter([
       { path: '*', Component: NotFoundPage },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

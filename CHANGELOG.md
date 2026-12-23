@@ -71,3 +71,11 @@
 - **Decision & justification:** "A route with `index: true` cannot have children and cannot wrap other routes; a pathless route adds a component and a loader without changing the URL, so `/` and `/details/5` both show the list."
 - **Concepts explained:** The card is not rendered while its loader runs, so the parent shows the pending indicator from `navigation.location`.
 - **TODO:** About content; link back on the 404 page; replace `App.tsx` and its smoke test; testing strategy decision; E2E scope decision; deploy with SPA fallback.
+
+## 2026-12-23 — Testing strategy
+
+- **Did:** Chose what unit tests cover and how the network is replaced; no tests yet. The pre-push hook runs `pnpm test`, which fails while `src/` has no test files.
+- **Options considered:** Unit/RTL vs E2E per piece of behavior; network replaced by `vi.stubGlobal('fetch', ...)`, `vi.mock` of the adapter, or a request-intercepting library. Criteria: speed and isolation, logic vs rendering, what each test must prove. Reading: `docs/README.md` Vitest and RTL links, `createMemoryRouter`.
+- **Decision & justification:** Unit tests: the adapter (request URL, 404, errors, signal), `homeLoader` and `detailsLoader` (redirect, id check), components (pagination, search, list, "nothing found") and whole routes on `createMemoryRouter`. E2E: paging, open and close a card, search, 404, reload on a nested URL, the back button. Network: `vi.stubGlobal('fetch', ...)` — "one way covers the adapter, the loaders and the components, and the real adapter code runs, so both the request URL and the 404 handling are checked".
+- **Concepts explained:** —
+- **TODO:** E2E structure (page-object helper vs inline selectors) is still open; write the unit tests; reach the coverage bar.
