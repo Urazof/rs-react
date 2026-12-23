@@ -79,3 +79,11 @@
 - **Decision & justification:** Unit tests: the adapter (request URL, 404, errors, signal), `homeLoader` and `detailsLoader` (redirect, id check), components (pagination, search, list, "nothing found") and whole routes on `createMemoryRouter`. E2E: paging, open and close a card, search, 404, reload on a nested URL, the back button. Network: `vi.stubGlobal('fetch', ...)` — "one way covers the adapter, the loaders and the components, and the real adapter code runs, so both the request URL and the 404 handling are checked".
 - **Concepts explained:** —
 - **TODO:** E2E structure (page-object helper vs inline selectors) is still open; write the unit tests; reach the coverage bar.
+
+## 2026-12-23 — Slice 6: unit tests
+
+- **Did:** Student wrote 8 test files (adapter, both loaders, `CharacterList`, `NoResults`, `Pagination`, `SearchForm`, whole route table on `createMemoryRouter`) plus shared fixtures in `src/test/fixtures.ts`; 42 tests pass, coverage 100% statements, 95.45% branches. The pre-push hook passes again.
+- **Options considered:** — (follows the logged testing strategy)
+- **Decision & justification:** `vi.unstubAllGlobals()` runs after each test (in `vitest.setup.ts`) — "a stub from one test leaks into the next tests of the same file; a test that never stubbed `fetch` would get a stale response and pass or fail depending on test order".
+- **Concepts explained:** Vitest isolates test files from each other but not tests inside one file.
+- **TODO:** E2E structure decision and specs; deploy with SPA fallback; PR into `routing`.
