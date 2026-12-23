@@ -103,3 +103,11 @@
 - **Decision & justification:** GitHub Pages — "configured by files in the repository, the free plan is enough, the branch is published from GitHub".
 - **Concepts explained:** —
 - **TODO:** SPA fallback on GitHub Pages and the `/repo-name/` base path (Vite `base`, router `basename`); run `pnpm e2e` once the browser downloads; PR into `routing` with the live link.
+
+## 2026-12-23 — Path prefix for GitHub Pages
+
+- **Did:** Student added `src/basename.ts` (`getBasename()` from Vite's `BASE_URL`, `stripBasename()`), passed `basename` to `createBrowserRouter`, and made `homeLoader` cut the prefix off before `redirect`, so the prefix is not doubled. Added `src/basename.test.ts` and prefix cases in `src/router.test.tsx`. Deploy needs no changes: the course `pages.yml` in `main` builds with `--base` and copies `index.html` to `404.html` as the SPA fallback.
+- **Options considered:** — (follows the logged hosting decision)
+- **Decision & justification:** "The router adds the app's prefix to a redirect target itself, while `request.url` already contains it, so the loader cuts it off".
+- **Concepts explained:** A plain `<a href="/about">` is read literally from the site root, so it bypasses the app and the prefix; `<Link>` goes through the router, which adds `basename`.
+- **TODO:** Check the live URL after the CI and Pages runs; run `pnpm e2e` once the browser downloads; PR into `routing` with the live link.

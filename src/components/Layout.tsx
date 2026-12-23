@@ -1,15 +1,18 @@
-// Shared app frame: header with navigation links and an <Outlet /> for the current page.
-import { Link, Outlet } from 'react-router';
+// Shared app frame: header with navigation links (the current page is marked) and an <Outlet /> for the current page.
+import { NavLink, Outlet } from 'react-router';
 
 export function Layout() {
   return (
     <>
-      <header>
-        <nav>
-          <Link to="/">Home</Link> <Link to="/about">About</Link>
+      <header className="app-header">
+        <nav className="app-nav">
+          <NavLink to="/" end>
+            Home
+          </NavLink>
+          <NavLink to="/about">About</NavLink>
         </nav>
       </header>
-      <main>
+      <main className="app-main">
         <Outlet />
       </main>
     </>

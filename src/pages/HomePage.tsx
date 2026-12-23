@@ -18,8 +18,8 @@ export function HomePage() {
     <>
       <h1>Home</h1>
       <SearchForm />
-      <div style={{ display: 'flex', gap: '2rem' }}>
-        <section>
+      <div className="catalog">
+        <section className="catalog__list">
           {characters.length === 0 ? (
             <NoResults />
           ) : (
@@ -29,7 +29,9 @@ export function HomePage() {
             </>
           )}
         </section>
-        <section>{isLoadingDetails ? <output>Loading details...</output> : <Outlet />}</section>
+        <section className="catalog__details">
+          {isLoadingDetails ? <output>Loading details...</output> : <Outlet />}
+        </section>
       </div>
     </>
   );
