@@ -111,3 +111,26 @@
 - **Decision & justification:** "The router adds the app's prefix to a redirect target itself, while `request.url` already contains it, so the loader cuts it off".
 - **Concepts explained:** A plain `<a href="/about">` is read literally from the site root, so it bypasses the app and the prefix; `<Link>` goes through the router, which adds `basename`.
 - **TODO:** Check the live URL after the CI and Pages runs; run `pnpm e2e` once the browser downloads; PR into `routing` with the live link.
+
+## 2026-12-23 — Styling
+
+- **Did:** Student added plain CSS in `src/index.css` (variables, light/dark palette from the system theme, no component libraries), class names in `Layout` and `HomePage`, and `NavLink` for the navigation so the current page is marked. The deployed site was checked by the student after the change.
+- **Options considered:** — (no gated design decision)
+- **Decision & justification:** Plain CSS with variables instead of inline styles.
+- **Concepts explained:** `NavLink` marks the active link; `end` on the home link keeps it from matching every path.
+- **TODO:** —
+
+## 2026-12-23 — Final reconciliation
+
+- **Did:** Reconciled the decision points of the task with this log at the end of the work. Pull request #2 into `routing`; the live site is deployed by the course workflow and was checked by the student; CI (lint, format, coverage, build, E2E) is green on the last push.
+- **Options considered:** —
+- **Decision & justification:**
+  - Router: React Router — logged with the student's reason (2026-12-17, Router choice).
+  - Router mode: data mode — logged with the student's reason (Router mode).
+  - URL schema: `/details/:id?page=&search=` — logged with the student's reason (URL schema).
+  - Testing strategy: unit tests for the adapter, loaders, components and whole routes on `createMemoryRouter`; network replaced by `vi.stubGlobal('fetch', ...)` — logged with the student's reason (Testing strategy).
+  - E2E scope and structure: journeys for paging, search, card, 404, reload and back; page object and `page.route` — logged with the student's reasons (Slice 7).
+  - Hosting: GitHub Pages — logged with the student's reason (Hosting).
+  - No decision point was left open, deferred or declined. No request to suspend the coaching rules was made.
+- **Concepts explained:** Request cancellation with `request.signal`; default loader revalidation; pathless wrapper routes and `Outlet`; unstubbing globals between tests; `basename` and why `<a href>` bypasses it.
+- **TODO:** `pnpm e2e` was not run on the student's machine (the Playwright browser download failed); the E2E job in CI passes.
