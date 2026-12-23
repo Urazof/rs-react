@@ -55,3 +55,19 @@
 - **Decision & justification:** Adapter and loader are separate modules; the loader only parses the URL and calls the adapter.
 - **Concepts explained:** A `loader` is a plain function run by the router before render, so it reads the URL from `request.url`; hooks such as `useSearchParams` work only inside components.
 - **TODO:** Pagination controls and search form; error element for failed list requests; 404 page link; replace `App.tsx` and its smoke test.
+
+## 2026-12-21 — Slice 3: pagination and search
+
+- **Did:** Student added `src/components/Pagination.tsx` (links keep the current search and change only `page`), `src/components/SearchForm.tsx` (GET `<Form>` with a hidden `page=1`), and an empty-result message in `HomePage`.
+- **Options considered:** Controlled input with `useState` vs uncontrolled input read by the GET form.
+- **Decision & justification:** Uncontrolled input — "a GET form reads its own fields and builds the URL, so a copy of the text in `useState` adds nothing; no `onChange` handler and no re-render on every letter". `key={search}` re-creates the input when the URL changes (back/forward).
+- **Concepts explained:** A GET `<Form>` replaces the query string with its fields; the hidden `page=1` is what resets the page on a new search.
+- **TODO:** With a page past the last one the list is empty and pagination is hidden, so the user has no link back; error element for a failed list request.
+
+## 2026-12-23 — Slice 4: details card via Outlet
+
+- **Did:** Student restructured the route tree: the list became a pathless wrapper route (`HomePage` + `homeLoader`) with two children, an index route without a component for `/` and `details/:id` (`DetailsPage`, `detailsLoader`, `ErrorBoundary: DetailsError`). Added `fetchCharacter(id, signal)` (HTTP 404 throws), list items as links keeping `search`, close links keeping `page` and `search`, the pending indicator shown by `HomePage` through `useNavigation`, and a "Back to the first page" link in `NoResults` for pages past the last.
+- **Options considered:** — (follows the logged route tree decision)
+- **Decision & justification:** "A route with `index: true` cannot have children and cannot wrap other routes; a pathless route adds a component and a loader without changing the URL, so `/` and `/details/5` both show the list."
+- **Concepts explained:** The card is not rendered while its loader runs, so the parent shows the pending indicator from `navigation.location`.
+- **TODO:** About content; link back on the 404 page; replace `App.tsx` and its smoke test; testing strategy decision; E2E scope decision; deploy with SPA fallback.

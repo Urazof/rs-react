@@ -1,4 +1,5 @@
-// Adapter for the Rick and Morty API: builds the request, maps the response, treats HTTP 404 as "no results".
+// Adapter for the Rick and Morty API: builds requests, maps responses.
+// A list request treats HTTP 404 as "no results"; a single character request treats it as an error.
 const API_URL = 'https://rickandmortyapi.com/api/character';
 
 export type Character = {
@@ -7,6 +8,12 @@ export type Character = {
   status: string;
   species: string;
   image: string;
+};
+
+export type CharacterDetails = Character & {
+  gender: string;
+  origin: { name: string };
+  location: { name: string };
 };
 
 export type CharactersPage = {
@@ -41,4 +48,19 @@ export async function fetchCharacters(
 
   const data: CharactersResponse = await response.json();
   return { characters: data.results, pages: data.info.pages };
+}
+
+export async function fetchCharacter(id: number, signal: AbortSignal): Promise<CharacterDetails> {
+  const response = await fetch(`${API_URL}/${id}`, { signal });
+
+  // Unlike the list, a missing character is an error: the details route shows its errorElement.
+  if (response.status === 404) {
+    throw new Error('Character not found');
+  }
+  if (!response.ok) {
+    throw new Error(`Character request failed with status ${response.status}`);
+  }
+
+  const data: CharacterDetails = await response.json();
+  return data;
 }
