@@ -87,3 +87,19 @@
 - **Decision & justification:** `vi.unstubAllGlobals()` runs after each test (in `vitest.setup.ts`) — "a stub from one test leaks into the next tests of the same file; a test that never stubbed `fetch` would get a stale response and pass or fail depending on test order".
 - **Concepts explained:** Vitest isolates test files from each other but not tests inside one file.
 - **TODO:** E2E structure decision and specs; deploy with SPA fallback; PR into `routing`.
+
+## 2026-12-23 — Slice 7: E2E tests
+
+- **Did:** Student wrote Playwright specs in `e2e/` (`pagination`, `search`, `details`, `history`, `pages`) with a page object `e2e/support/CatalogPage.ts`, an API stub `e2e/support/mockApi.ts` and a shared `test` fixture `e2e/support/test.ts`. Journeys: paging, search, open and close a card, card error, reload on a nested address, back button, About, 404.
+- **Options considered:** Page object vs inline selectors; real API vs `page.route` interception. Criteria: repeated actions, readability as user scenarios, cost of interface changes; stability, closeness to real use, speed. Reading: Playwright locators, Page Object Models, Mock APIs.
+- **Decision & justification:** Page object — "the same actions (open an address, search, open and close a card) repeat in almost every scenario, and when the interface changes one file is edited". Interception with `page.route` — "tests do not depend on the network, rate limits or changes of the real API, run fast and always see the same six characters".
+- **Concepts explained:** —
+- **TODO:** Run `pnpm e2e` on the student's machine (the reviewer's run could not download the Playwright browser); deploy with SPA fallback; PR into `routing`.
+
+## 2026-12-23 — Hosting
+
+- **Did:** Chose the hosting; no config yet. The Playwright browser download failed on the student's machine too (download mirror unavailable), so E2E specs are not run yet.
+- **Options considered:** GitHub Pages, Netlify, Vercel. Criteria: config in files vs panel, how the SPA fallback is set, free plan limits, how the branch is published. Reading: Vite static deploy guide.
+- **Decision & justification:** GitHub Pages — "configured by files in the repository, the free plan is enough, the branch is published from GitHub".
+- **Concepts explained:** —
+- **TODO:** SPA fallback on GitHub Pages and the `/repo-name/` base path (Vite `base`, router `basename`); run `pnpm e2e` once the browser downloads; PR into `routing` with the live link.
