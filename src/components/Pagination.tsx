@@ -1,5 +1,6 @@
-// Page links: every link keeps the current search and changes only page.
+// Page links in a window (first, last, neighbours of the current page); every link keeps the search and changes only page.
 import { Link, useSearchParams } from 'react-router';
+import { getPageItems } from './pageItems.ts';
 
 type PaginationProps = {
   pages: number;
@@ -18,15 +19,21 @@ export function Pagination({ pages }: PaginationProps) {
   return (
     <nav aria-label="Pagination">
       {currentPage > 1 && <Link to={pageLink(currentPage - 1)}>Previous</Link>}
-      {Array.from({ length: pages }, (_, index) => index + 1).map((page) => (
-        <Link
-          key={page}
-          to={pageLink(page)}
-          aria-current={page === currentPage ? 'page' : undefined}
-        >
-          {page}
-        </Link>
-      ))}
+      {getPageItems(currentPage, pages).map((item) =>
+        'page' in item ? (
+          <Link
+            key={item.page}
+            to={pageLink(item.page)}
+            aria-current={item.page === currentPage ? 'page' : undefined}
+          >
+            {item.page}
+          </Link>
+        ) : (
+          <span key={`gap-after-${item.gapAfter}`} className="pagination__gap" aria-hidden="true">
+            …
+          </span>
+        ),
+      )}
       {currentPage < pages && <Link to={pageLink(currentPage + 1)}>Next</Link>}
     </nav>
   );

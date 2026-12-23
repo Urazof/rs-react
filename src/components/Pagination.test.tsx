@@ -39,4 +39,17 @@ describe('Pagination', () => {
     expect(screen.queryByRole('link', { name: 'Next' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Previous' })).toBeInTheDocument();
   });
+
+  it('shows only a window of pages when there are many', () => {
+    renderWithRouter(<Pagination pages={42} />, '/?page=20&search=rick');
+
+    for (const name of ['1', '19', '20', '21', '42', 'Previous', 'Next']) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('link', { name: '10' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '21' })).toHaveAttribute(
+      'href',
+      '/?page=21&search=rick',
+    );
+  });
 });

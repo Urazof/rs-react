@@ -278,3 +278,9 @@ dd {
   display: inline-block;
   margin-bottom: 0.5rem;
 }
+
+nav[aria-label='Pagination'] .pagination__gap {
+  align-self: center;
+  padding: 0 0.15rem;
+  color: var(--muted);
+}
