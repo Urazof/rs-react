@@ -31,3 +31,4 @@ playwright-report
 test-results
 # Playwright MCP output (screenshots, traces)
 /.playwright-mcp
+EDUCATION.md
