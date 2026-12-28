@@ -1,6 +1,5 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { cartReducer } from './cartSlice';
-import { loadCart, persistCart } from './cartStorage';
 import { productsReducer } from './productsSlice';
 
 const rootReducer = combineReducers({
@@ -16,6 +15,3 @@ export function createAppStore(preloadedState?: Partial<RootState>) {
 
 export type AppStore = ReturnType<typeof createAppStore>;
 export type AppDispatch = AppStore['dispatch'];
-
-export const store = createAppStore({ cart: loadCart(localStorage) });
-persistCart(store, localStorage);

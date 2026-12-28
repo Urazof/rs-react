@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { loadProducts } from './productsSlice';
 
 export const MAX_QUANTITY = 99;
 
@@ -33,6 +34,16 @@ const cartSlice = createSlice({
       }
       state.quantities[id] = Math.min(quantity, MAX_QUANTITY);
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(loadProducts.fulfilled, (state, action) => {
+      const knownIds = new Set(action.payload.map((product) => product.id));
+      for (const key of Object.keys(state.quantities)) {
+        if (!knownIds.has(Number(key))) {
+          delete state.quantities[Number(key)];
+        }
+      }
+    });
   },
 });
 

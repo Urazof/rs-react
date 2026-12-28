@@ -62,4 +62,12 @@
 - **Options considered:** Where the "do not show an incomplete total" check lives: in a selector (`null` until loaded) vs in the component. Criteria: one place for the rule, testability.
 - **Decision & justification:** The check lives in `selectDisplayTotalCents`, so components cannot forget it. An aborted request is not a failure: the status stays as it was.
 - **Concepts explained:** `action.meta.aborted` in `createAsyncThunk`; `as Product[]` is an unchecked assumption about the API response.
-- **TODO:** Decide what the status should be after an abort (it stays `'loading'` with no request in flight); store with `preloadedState` and the write subscription.
+- **TODO:** Store with `preloadedState` and the write subscription.
+
+## 2026-12-28 — Store, persistence and abort handling (student-written) reviewed
+
+- **Did:** Student pushed commit `feat: store and saving`: `store.ts` (`createAppStore(preloadedState)` factory plus the app `store` created with `loadCart(localStorage)` and `persistCart`), `cartStorage.ts` (`parseQuantities`, `loadCart`, `persistCart`), typed hooks in `hooks.ts`, `Provider` in `main.tsx`. 79 tests pass; lint and `tsc` clean.
+- **Options considered:** Status after an aborted request: keep `'loading'` vs return to `'idle'`. Criteria: a remounted component must be able to start loading again.
+- **Decision & justification:** The slice tracks `currentRequestId`; when the current request is aborted the status returns to `'idle'`, so a later mount can reload. Persistence follows the logged decisions: rehydration through `preloadedState`, only `cart.quantities` written, write only when the `state.cart` reference changes, strict validation (digits-only ids, integer quantities from 1 to `MAX_QUANTITY`), broken JSON or unreadable storage gives an empty cart, write failures do not break the store.
+- **Concepts explained:** `currentRequestId` guards against an old request changing the status of a newer one.
+- **TODO:** Cart count vs total mismatch for ids missing from `products`; UI (product list, cart summary, theme Context); router decision; E2E decisions.

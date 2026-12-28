@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { makeProduct } from '../test/fixtures';
+import { loadProducts } from './productsSlice';
 import {
   cartReducer,
   initialCartState,
@@ -91,5 +93,25 @@ describe('cart selectors', () => {
   it('selectCartCount sums all quantities', () => {
     expect(selectCartCount(state)).toBe(5);
     expect(selectCartCount({ cart: initialCartState })).toBe(0);
+  });
+});
+
+const loaded = (ids: number[]) =>
+  loadProducts.fulfilled(
+    ids.map((id) => makeProduct({ id })),
+    'request-id',
+  );
+
+describe('cartReducer after the products are loaded', () => {
+  it('removes cart items whose product no longer exists', () => {
+    const state = cartReducer(withItems({ 5: 1, 99: 2 }), loaded([5, 6]));
+
+    expect(state).toEqual({ quantities: { 5: 1 } });
+  });
+
+  it('keeps the same reference when every cart item is a known product', () => {
+    const state = withItems({ 5: 1, 6: 2 });
+
+    expect(cartReducer(state, loaded([5, 6, 7]))).toBe(state);
   });
 });
