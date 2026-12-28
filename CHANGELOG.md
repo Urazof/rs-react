@@ -118,4 +118,5 @@
 - **Options considered:** Deploy to GitHub Pages; direct visit or F5 on `/cart` shows GitHub's own 404 page because Pages has no SPA fallback. Ways to deal with it: a `404.html` that Pages serves for unknown paths (copy of `index.html`, or a redirect script), or hash-based routing. Criteria: does the URL stay clean, does it work from a subpath, what it does to the existing E2E tests (they run on `/`).
 - **Decision & justification:** `HashRouter` (option 3): it needs no server-side setup, and the only cost is small test changes, which makes it the simplest option here.
 - **Concepts explained:** Pages serves static files only, so any path without a file returns its 404; the router needs `index.html` to load first. A project site lives under `/<repo>/`, which needs `base` in Vite and `basename` in React Router.
-- **TODO:** Switch to `HashRouter`, set `base` in Vite for the `/<repo>/` subpath, update affected tests (E2E `goto`, router wrappers in unit tests); deploy; PR into `state-management` with the live link.
+- **TODO:** Add the live link to the PR; PR into `state-management`.
+- **Done by student:** switched `src/main.tsx` to `HashRouter` (commit `fix: router`, pushed). No `base` was set in `vite.config.ts`; the student reports the deploy works without it. 115 unit tests, lint and build pass; E2E not re-run in this review.
