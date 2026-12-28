@@ -37,15 +37,14 @@ describe('cartReducer', () => {
     });
   });
 
-  it('ignores removing a product that is not in the cart', () => {
+  it('returns the same reference when removing a product that is not in the cart', () => {
     const state = withItems({ 6: 1 });
-    expect(cartReducer(state, itemRemoved(5))).toEqual(state);
+    expect(cartReducer(state, itemRemoved(5))).toBe(state);
   });
 
-  it('does not mutate the previous state', () => {
-    const previous = withItems({ 5: 1 });
-    cartReducer(previous, itemAdded(5));
-    expect(previous).toEqual({ quantities: { 5: 1 } });
+  it('returns the same reference when the quantity is already at the maximum', () => {
+    const state = withItems({ 5: MAX_QUANTITY });
+    expect(cartReducer(state, itemAdded(5))).toBe(state);
   });
 });
 
@@ -66,9 +65,14 @@ describe('cartReducer quantityChanged', () => {
     'ignores the non-integer quantity %s',
     (quantity) => {
       const state = withItems({ 5: 2 });
-      expect(cartReducer(state, quantityChanged({ id: 5, quantity }))).toEqual(state);
+      expect(cartReducer(state, quantityChanged({ id: 5, quantity }))).toBe(state);
     },
   );
+
+  it('returns the same reference when the quantity does not change', () => {
+    const state = withItems({ 5: 2 });
+    expect(cartReducer(state, quantityChanged({ id: 5, quantity: 2 }))).toBe(state);
+  });
 
   it('caps the quantity at the maximum', () => {
     const state = cartReducer(withItems({ 5: 1 }), quantityChanged({ id: 5, quantity: 1000 }));

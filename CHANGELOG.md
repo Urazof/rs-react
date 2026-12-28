@@ -47,3 +47,11 @@
 - **Decision & justification:** The cart is a dictionary id → quantity (this supersedes the `{ id, quantity }` wording in the store shape entry). On reading from `localStorage`, keys are converted with `Number(key)` and checked to be integers greater than zero, wrapped in `try/catch` with a shape check; on failure the cart starts empty. Unit tests cover logic and edge cases (money, garbage in `localStorage`, loading states). E2E checks that the pieces work together in a real browser and does not repeat every logic branch.
 - **Concepts explained:** `JSON.parse` turns object keys into strings.
 - **TODO:** Router decision; E2E scope, structure and network handling (stub vs real API); skip writes when `state.cart` did not change.
+
+## 2026-12-28 — Cart slice (student-written) reviewed
+
+- **Did:** Student wrote `src/store/cartSlice.ts` (`itemAdded`, `itemRemoved`, `quantityChanged`, `selectQuantityById`, `selectQuantities`, `selectCartCount`) and `cartSlice.test.ts`. Reviewed: 17 tests pass, `pnpm lint` and `pnpm format` clean. State is `{ quantities: Record<number, number> }`.
+- **Options considered:** Not applicable to this step; the shape follows the logged store-shape decision.
+- **Decision & justification:** Student added a `MAX_QUANTITY = 99` cap on their own; justification still owed.
+- **Concepts explained:** Immer lets reducers "mutate" a draft safely; a no-op reducer keeps the same state reference.
+- **TODO:** Justify `MAX_QUANTITY` and apply the same cap when reading from `localStorage`; `selectCartTotal` and the `products` slice.

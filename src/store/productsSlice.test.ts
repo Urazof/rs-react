@@ -1,0 +1,110 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { describe, expect, it } from 'vitest';
+import { jsonResponse, makeProduct, stubFetch } from '../test/fixtures';
+import {
+  initialProductsState,
+  loadProducts,
+  productsReducer,
+  selectProductById,
+  selectProductIds,
+  selectProductsError,
+  selectProductsStatus,
+  type ProductsState,
+} from './productsSlice';
+
+const first = makeProduct({ id: 3, title: 'First' });
+const second = makeProduct({ id: 1, title: 'Second' });
+
+describe('productsReducer', () => {
+  it('starts idle and empty', () => {
+    expect(productsReducer(undefined, { type: 'unknown' })).toEqual(initialProductsState);
+  });
+
+  it('sets loading and clears the previous error on pending', () => {
+    const failed: ProductsState = { ...initialProductsState, status: 'failed', error: 'boom' };
+
+    const state = productsReducer(failed, loadProducts.pending('request-id'));
+
+    expect(state.status).toBe('loading');
+    expect(state.error).toBeNull();
+  });
+
+  it('stores products in the response order on fulfilled', () => {
+    const state = productsReducer(
+      initialProductsState,
+      loadProducts.fulfilled([first, second], 'request-id'),
+    );
+
+    expect(state.status).toBe('succeeded');
+    expect(state.ids).toEqual([3, 1]);
+    expect(state.items).toEqual({ 3: first, 1: second });
+  });
+});
+
+describe('productsReducer reloading and errors', () => {
+  it('replaces the previous products on a repeated load', () => {
+    const loaded = productsReducer(
+      initialProductsState,
+      loadProducts.fulfilled([first, second], 'request-id'),
+    );
+
+    const state = productsReducer(loaded, loadProducts.fulfilled([second], 'request-id'));
+
+    expect(state.ids).toEqual([1]);
+    expect(state.items).toEqual({ 1: second });
+  });
+
+  it('stores the error message on rejected', () => {
+    const state = productsReducer(
+      initialProductsState,
+      loadProducts.rejected(new Error('Network down'), 'request-id'),
+    );
+
+    expect(state.status).toBe('failed');
+    expect(state.error).toBe('Network down');
+  });
+
+  it('falls back to a generic message when the error has none', () => {
+    const state = productsReducer(initialProductsState, {
+      type: loadProducts.rejected.type,
+      error: {},
+    });
+
+    expect(state.error).toBe('Unknown error');
+  });
+});
+
+const makeStore = () => configureStore({ reducer: { products: productsReducer } });
+
+describe('loadProducts thunk', () => {
+  it('loads products from the API into the store', async () => {
+    stubFetch(jsonResponse([first, second]));
+    const store = makeStore();
+
+    await store.dispatch(loadProducts());
+
+    expect(selectProductsStatus(store.getState())).toBe('succeeded');
+    expect(selectProductIds(store.getState())).toEqual([3, 1]);
+  });
+
+  it('marks the load as failed when the request fails', async () => {
+    stubFetch(jsonResponse({}, 500));
+    const store = makeStore();
+
+    await store.dispatch(loadProducts());
+
+    expect(selectProductsStatus(store.getState())).toBe('failed');
+    expect(selectProductsError(store.getState())).toBe('Products request failed with status 500');
+  });
+});
+
+describe('products selectors', () => {
+  const state = {
+    products: productsReducer(initialProductsState, loadProducts.fulfilled([first], 'request-id')),
+  };
+
+  it('selectProductById returns the product or undefined', () => {
+    expect(selectProductById(state, 3)).toEqual(first);
+    expect(selectProductById(state, 99)).toBeUndefined();
+  });
+});
