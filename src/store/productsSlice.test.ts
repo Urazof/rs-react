@@ -41,6 +41,29 @@ describe('productsReducer', () => {
   });
 });
 
+describe('productsReducer aborted requests', () => {
+  const aborted = new DOMException('Aborted', 'AbortError');
+
+  it('goes back to idle when the current request is aborted', () => {
+    const loading = productsReducer(initialProductsState, loadProducts.pending('first'));
+
+    const state = productsReducer(loading, loadProducts.rejected(aborted, 'first'));
+
+    expect(state.status).toBe('idle');
+    expect(state.error).toBeNull();
+  });
+
+  it('keeps loading when an older request is aborted after a newer one started', () => {
+    const afterFirst = productsReducer(initialProductsState, loadProducts.pending('first'));
+    const afterSecond = productsReducer(afterFirst, loadProducts.pending('second'));
+
+    const state = productsReducer(afterSecond, loadProducts.rejected(aborted, 'first'));
+
+    expect(state.status).toBe('loading');
+    expect(state.currentRequestId).toBe('second');
+  });
+});
+
 describe('productsReducer reloading and errors', () => {
   it('replaces the previous products on a repeated load', () => {
     const loaded = productsReducer(
@@ -98,7 +121,7 @@ describe('loadProducts thunk', () => {
     expect(selectProductsError(store.getState())).toBe('Products request failed with status 500');
   });
 
-  it('does not treat an aborted request as a failure', async () => {
+  it('returns to idle when the only request is aborted', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -116,7 +139,7 @@ describe('loadProducts thunk', () => {
     request.abort();
     await request;
 
-    expect(selectProductsStatus(store.getState())).toBe('loading');
+    expect(selectProductsStatus(store.getState())).toBe('idle');
     expect(selectProductsError(store.getState())).toBeNull();
   });
 });

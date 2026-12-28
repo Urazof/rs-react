@@ -8,6 +8,7 @@ export type ProductsState = {
   ids: number[];
   status: ProductsStatus;
   error: string | null;
+  currentRequestId: string | null;
 };
 
 export type WithProducts = { products: ProductsState };
@@ -17,6 +18,7 @@ export const initialProductsState: ProductsState = {
   ids: [],
   status: 'idle',
   error: null,
+  currentRequestId: null,
 };
 
 export const loadProducts = createAsyncThunk('products/load', (_arg: void, { signal }) =>
@@ -29,12 +31,14 @@ const productsSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(loadProducts.pending, (state) => {
+      .addCase(loadProducts.pending, (state, action) => {
         state.status = 'loading';
         state.error = null;
+        state.currentRequestId = action.meta.requestId;
       })
       .addCase(loadProducts.fulfilled, (state, action) => {
         state.status = 'succeeded';
+        state.currentRequestId = null;
         state.items = {};
         state.ids = [];
         for (const product of action.payload) {
@@ -44,8 +48,13 @@ const productsSlice = createSlice({
       })
       .addCase(loadProducts.rejected, (state, action) => {
         if (action.meta.aborted) {
+          if (state.currentRequestId === action.meta.requestId) {
+            state.status = 'idle';
+            state.currentRequestId = null;
+          }
           return;
         }
+        state.currentRequestId = null;
         state.status = 'failed';
         state.error = action.error.message ?? 'Unknown error';
       });

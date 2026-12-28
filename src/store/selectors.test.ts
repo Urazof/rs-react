@@ -20,6 +20,7 @@ function makeState(
     ids: products.map((product) => product.id),
     status,
     error: null,
+    currentRequestId: null,
   };
   return { cart, products: productsState };
 }
