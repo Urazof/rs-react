@@ -12,6 +12,23 @@ A pre-configured starter for **Task 3** of the RS School React course (AI era). 
   `CLAUDE.md`).
 - 📝 **Your decision log:** [`CHANGELOG.md`](./CHANGELOG.md) — **mandatory** (missing = -90 points).
 
+## Context vs store
+
+**Theme is in Context.** It changes rarely, only when the user clicks the toggle, and only two places read
+it: the provider, which sets `data-theme` on `<html>` in a `useEffect`, and the toggle button. Context has no
+selective subscription, so every consumer re-renders when the value changes, but with so few consumers and so
+few changes that costs almost nothing.
+
+**Cart is in the store (Redux Toolkit).** It changes often and each component reads its own piece: a product
+card reads its own quantity, the summary reads the total and the item count. The store subscribes
+selectively, so adding a product re-renders only that card and the summary.
+
+**Why not the cart in Context?** A Context value is one object. On every add its reference changes, and
+every component that reads that Context re-renders, including the cards of other products.
+
+**Conclusion.** Context has no selective subscription, so it fits rare, shared values like the theme.
+Frequently changing state with different readers belongs in a store.
+
 ## How to use this repo
 
 1. **Create your own repository from the `rs-react-setup` template:** on GitHub, click **Use this template →

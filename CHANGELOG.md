@@ -86,4 +86,36 @@
 - **Options considered:** React Router vs TanStack Router. Criteria: setup cost, fit with the stack, pairing with Task 4. Reading: `docs/router.md`.
 - **Decision & justification:** React Router, because it was already used in the previous course task (the Routing task), so there is no new setup cost. The summary and the theme toggle sit in the shared `Layout`, so they stay mounted across navigation.
 - **Concepts explained:** A layout route keeps its children mounted while `<Outlet />` swaps the page.
-- **TODO:** Justify the extra theme behaviour (storing the theme in `localStorage`, defaulting to the system preference) which was not logged before; count vs total mismatch for ids missing from `products`; E2E decisions; the Feature 6 text; deploy.
+- **TODO:** Feature 6 text; deploy; unit tests for components/theme coverage check.
+
+## 2026-12-28 — Theme persistence, unknown cart ids, E2E (student-written) reviewed
+
+- **Did:** Student wrote the E2E suite in `e2e/` (`cart.spec.ts`, `persistence.spec.ts`, `theme.spec.ts`, helpers `support/mockApi.ts`, `support/ShopPage.ts`, `support/test.ts`), removed `e2e/example.spec.ts`, and made `cartSlice` drop cart entries with unknown ids after `loadProducts.fulfilled`. 115 unit tests pass; lint and format clean. The E2E run was done by the student on installed Chrome because the Chromium download fails on the mirror; not re-run in this review.
+- **Options considered:** Stub the API with `page.route` vs the real API; page-object helper vs inline selectors; cleaning the cart of unknown ids vs counting only known products. Criteria: CI reliability, what the spec proves, consistency of count and total.
+- **Decision & justification:** Network is stubbed with `page.route`, the real `fakestoreapi.com` is never called. Theme is stored in `localStorage` so the user's choice survives a reload; the system preference is a sensible default before the first choice. After a successful products load the cart drops unknown ids through `extraReducers`, so count and total cannot diverge. Specs use a `ShopPage` page object and a fixture that installs the API stub.
+- **Concepts explained:** Playwright gives every test a fresh browser context, so `localStorage` starts clean; `addInitScript` runs on every navigation, including reloads.
+- **TODO:** Keep `channel: 'chrome'` out of the committed Playwright config; Feature 6 text; deploy.
+
+## 2026-12-28 — Unknown-id cleanup risk accepted; Feature 6 draft
+
+- **Did:** Discussed the risk of the cart cleanup after `loadProducts.fulfilled` and drafted the cart half of the Feature 6 rationale.
+- **Options considered:** Clean unknown ids after a load vs count only known products. Criteria: what happens with a partial API response.
+- **Decision & justification:** The cleanup stays. `fakestoreapi.com` always returns the whole catalog without pagination, and a network error produces `rejected`, which leaves the cart untouched, so a partial list cannot wipe the cart.
+- **Concepts explained:** `rejected` does not run the `fulfilled` case, so a failed request never reaches the cleanup.
+- **TODO:** Add the theme-in-Context reasoning to the Feature 6 text and put it in `README.md`; deploy.
+
+## 2026-12-28 — Coverage and Feature 6 text
+
+- **Did:** Ran `pnpm coverage`: 115 tests pass, statements 99.5%, branches 97.33%, functions 100%, lines 99.47% (above the 80% bar). Student wrote the cart-in-store, cart-in-Context and conclusion paragraphs of the Feature 6 rationale; it is not in `README.md` yet.
+- **Options considered:** Where to keep the rationale: `README.md` vs `CHANGELOG.md`. Criteria: where a reviewer looks first.
+- **Decision & justification:** Student's text: the cart is in the store because it changes often, each component reads its own piece and the subscription is selective. In Context the value is one object whose reference changes on every add, so every consumer re-renders, including cards of other products. Conclusion: Context has no selective subscription, so it fits rare shared values like the theme, while frequently changing state with different readers belongs in a store.
+- **Concepts explained:** A new Context value reference re-renders all consumers.
+- **TODO:** Deploy; PR into `state-management`.
+
+## 2026-12-28 — README rationale; GitHub Pages and direct links
+
+- **Did:** At the student's request, added a "Context vs store" section to `README.md` built from the student's own wording (theme reasoning taken from the earlier logged decision). `pnpm format` and `verify:harness` pass.
+- **Options considered:** Deploy to GitHub Pages; direct visit or F5 on `/cart` shows GitHub's own 404 page because Pages has no SPA fallback. Ways to deal with it: a `404.html` that Pages serves for unknown paths (copy of `index.html`, or a redirect script), or hash-based routing. Criteria: does the URL stay clean, does it work from a subpath, what it does to the existing E2E tests (they run on `/`).
+- **Decision & justification:** `HashRouter` (option 3): it needs no server-side setup, and the only cost is small test changes, which makes it the simplest option here.
+- **Concepts explained:** Pages serves static files only, so any path without a file returns its 404; the router needs `index.html` to load first. A project site lives under `/<repo>/`, which needs `base` in Vite and `basename` in React Router.
+- **TODO:** Switch to `HashRouter`, set `base` in Vite for the `/<repo>/` subpath, update affected tests (E2E `goto`, router wrappers in unit tests); deploy; PR into `state-management` with the live link.
