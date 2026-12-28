@@ -5,4 +5,6 @@ import { afterEach, vi } from 'vitest';
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });

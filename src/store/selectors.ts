@@ -1,4 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit';
+import { toCents } from '../money';
 import { selectQuantities, type WithCart } from './cartSlice';
 import { selectProductItems, selectProductsStatus, type WithProducts } from './productsSlice';
 
@@ -9,7 +10,7 @@ export const selectCartTotalCents = createSelector(
     for (const [key, quantity] of Object.entries(quantities)) {
       const product = items[Number(key)];
       if (product) {
-        total += Math.round(product.price * 100) * quantity;
+        total += toCents(product.price) * quantity;
       }
     }
     return total;

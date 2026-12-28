@@ -70,4 +70,12 @@
 - **Options considered:** Status after an aborted request: keep `'loading'` vs return to `'idle'`. Criteria: a remounted component must be able to start loading again.
 - **Decision & justification:** The slice tracks `currentRequestId`; when the current request is aborted the status returns to `'idle'`, so a later mount can reload. Persistence follows the logged decisions: rehydration through `preloadedState`, only `cart.quantities` written, write only when the `state.cart` reference changes, strict validation (digits-only ids, integer quantities from 1 to `MAX_QUANTITY`), broken JSON or unreadable storage gives an empty cart, write failures do not break the store.
 - **Concepts explained:** `currentRequestId` guards against an old request changing the status of a newer one.
-- **TODO:** Cart count vs total mismatch for ids missing from `products`; UI (product list, cart summary, theme Context); router decision; E2E decisions.
+- **TODO:** Cart count vs total mismatch for ids missing from `products`; UI (product list, cart summary, theme Context); router library; E2E decisions.
+
+## 2026-12-28 — Router: needed or not
+
+- **Did:** Decided whether the app needs a router; no code written yet.
+- **Options considered:** React Router, TanStack Router, or no router. Criteria: what "persists across navigation" (Feature 4) requires, setup cost vs what the student already knows from the Routing task, fit with the rest of the stack. Reading: `docs/router.md`.
+- **Decision & justification:** The app needs several pages: Feature 4 requires the cart summary to persist across navigation, and the E2E journey "cart persists across navigation" checks exactly a move between pages, which cannot be tested on a single page.
+- **Concepts explained:** A layout that stays mounted while the routed content changes.
+- **TODO:** Choose the router library (React Router vs TanStack Router) and what the pages are.
