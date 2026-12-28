@@ -1,1 +1,49 @@
 # Decision log — Mini-shop (Task 3)
+
+## 2026-12-26 — State library
+
+- **Did:** Chose the state library; no code written yet.
+- **Options considered:** Redux Toolkit vs Zustand. Criteria: structure vs boilerplate, selective subscriptions, immutability model, persistence middleware, store testing/reset. Reading: `docs/state-management.md` (Theory, Questions to weigh). Reminded that the choice pairs with the query library in Task 4 (RTK Query / TanStack Query).
+- **Decision & justification:** Redux Toolkit — the student notes the task is simple enough for Zustand, but picked Redux because it is more popular and widely used.
+- **Concepts explained:** Selective subscription via `useSelector` vs `useStore(selector)`.
+- **TODO:** Store shape / slices.
+
+## 2026-12-26 — Store shape / slices
+
+- **Did:** Chose the store shape; no code written yet.
+- **Options considered:** One slice vs separate products/cart slices; cart item as product copy vs id + quantity; totals stored vs derived. Criteria: server data vs client state, consistency after price changes, selectors each component needs. Reading: `docs/state-management.md` (Redux Toolkit path).
+- **Decision & justification:** Two slices, `products` and `cart`, because server data and client state have different lifecycles. Cart item is `{ id, quantity }` with no product copy, so price always comes from `products` and the cart stays consistent when a price changes. Count and total are not stored: they are derived, otherwise they could drift from the source data. Planned selectors: `selectCartCount` (sum of quantities), `selectCartTotal` (sum of price × quantity, via `createSelector`), `selectQuantityById(id)`.
+- **Concepts explained:** Derived state and memoized selectors (`createSelector`).
+- **TODO:** Handle cart items whose product is not loaded; Context vs store (theme); persistence approach.
+
+## 2026-12-28 — Selector details: missing products, quantity selector, money
+
+- **Did:** Refined selector decisions; no code written yet.
+- **Options considered:** Missing product in `products` (skip vs loading state); `selectQuantityById` as a factory vs a plain selector; rounding at calculation vs at display. Criteria: correctness of the shown total, selector re-creation per render, float error accumulation.
+- **Decision & justification:** Cart items whose product is not in `products` are skipped in the total, and an incomplete total is never shown as a real one. `createSelector` is used only for `selectCartTotal`. Money is computed in cents with `Math.round(price * 100)` at calculation time, not at display, because rounding at display lets the error accumulate.
+- **Concepts explained:** Selector factories vs plain selectors; floating-point error in sums.
+- **TODO:** Context vs store (theme vs cart) rationale; persistence approach.
+
+## 2026-12-28 — Context vs store (theme vs cart)
+
+- **Did:** Chose where theme and cart live; no code written yet.
+- **Options considered:** Theme and cart each in Context or in the store. Criteria: how often the value changes, how many components read it, no selective subscription in Context. Reading: `docs/context-api.md` (Understanding Context API).
+- **Decision & justification:** Theme in Context: it changes rarely (only on the toggle click) and has two readers, the provider that sets `data-theme` on `<html>` in `useEffect` and the toggle button, so re-rendering all consumers costs almost nothing. Cart in the store (Redux Toolkit): it changes on every add and each component reads its own slice (product card reads its quantity, summary reads total and count); the store subscribes selectively, so only components whose slice changed re-render.
+- **Concepts explained:** Context has no selective subscription; every consumer re-renders on any value change.
+- **TODO:** For the Feature 6 text, add what would re-render if the cart lived in Context; persistence approach.
+
+## 2026-12-28 — Cart persistence approach
+
+- **Did:** Chose the persistence approach; no code written yet.
+- **Options considered:** Library (`redux-persist`) vs own `store.subscribe` writing to `localStorage` vs a custom sync hook. Criteria: where the sync logic lives, rehydration on load, what is saved, testability. Reading: `docs/state-management.md`.
+- **Decision & justification:** Own `store.subscribe` writing to `localStorage`. The logic is about 20 lines next to the store and can be tested as a plain function, while `redux-persist` is a big dependency for one field. Rehydration goes through `preloadedState` before the first render, so there is no flash of an empty cart (a hook would restore it after the first render). Only `cart` is saved, not the whole store: it holds only ids and quantities, never prices, so stale prices cannot end up in `localStorage`. Tests: (1) write: `dispatch(itemAdded(5))` puts `{"5":1}` into `localStorage`; (2) read: a value written beforehand ends up in the state when the store is created.
+- **Concepts explained:** `preloadedState`; `store.subscribe` fires after every dispatch.
+- **TODO:** Cart shape is `{ id: quantity }` here but `{ id, quantity }` in the shape entry — confirm which one; handle corrupted `localStorage` data; avoid writing on dispatches that do not touch the cart.
+
+## 2026-12-28 — Cart shape confirmed, rehydration validation, test split
+
+- **Did:** Confirmed the cart shape and the validation rules; no code written yet.
+- **Options considered:** Cart as array of `{ id, quantity }` vs dictionary id → quantity. Unit vs E2E responsibilities. Criteria: lookup by id, `localStorage` format, what each test level proves. Reading: `docs/README.md` (Vitest / RTL / Playwright).
+- **Decision & justification:** The cart is a dictionary id → quantity (this supersedes the `{ id, quantity }` wording in the store shape entry). On reading from `localStorage`, keys are converted with `Number(key)` and checked to be integers greater than zero, wrapped in `try/catch` with a shape check; on failure the cart starts empty. Unit tests cover logic and edge cases (money, garbage in `localStorage`, loading states). E2E checks that the pieces work together in a real browser and does not repeat every logic branch.
+- **Concepts explained:** `JSON.parse` turns object keys into strings.
+- **TODO:** Router decision; E2E scope, structure and network handling (stub vs real API); skip writes when `state.cart` did not change.
