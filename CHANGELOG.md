@@ -79,3 +79,11 @@
 - **Decision & justification:** The app needs several pages: Feature 4 requires the cart summary to persist across navigation, and the E2E journey "cart persists across navigation" checks exactly a move between pages, which cannot be tested on a single page.
 - **Concepts explained:** A layout that stays mounted while the routed content changes.
 - **TODO:** Choose the router library (React Router vs TanStack Router) and what the pages are.
+
+## 2026-12-28 — Router library, pages, UI and theme provider (student-written) reviewed
+
+- **Did:** Student chose React Router and three routes: catalog (`/`), cart (`/cart`) and a 404 page. Wrote `Layout` (header with navigation, `CartSummary`, `ThemeToggle`, `<Outlet />`; loads products on mount and aborts on unmount), `ProductsGate`, `ProductCard`, `QuantityControls`, `CartLine`, the pages, `money.ts`, and `theme/` (`ThemeContext`, `ThemeProvider`, `useTheme`) plus tests. `appStore.ts` now holds the app store with persistence. 115 tests pass; lint, format, `tsc` and `pnpm build` clean.
+- **Options considered:** React Router vs TanStack Router. Criteria: setup cost, fit with the stack, pairing with Task 4. Reading: `docs/router.md`.
+- **Decision & justification:** React Router, because it was already used in the previous course task (the Routing task), so there is no new setup cost. The summary and the theme toggle sit in the shared `Layout`, so they stay mounted across navigation.
+- **Concepts explained:** A layout route keeps its children mounted while `<Outlet />` swaps the page.
+- **TODO:** Justify the extra theme behaviour (storing the theme in `localStorage`, defaulting to the system preference) which was not logged before; count vs total mismatch for ids missing from `products`; E2E decisions; the Feature 6 text; deploy.
