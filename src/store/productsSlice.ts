@@ -43,6 +43,9 @@ const productsSlice = createSlice({
         }
       })
       .addCase(loadProducts.rejected, (state, action) => {
+        if (action.meta.aborted) {
+          return;
+        }
         state.status = 'failed';
         state.error = action.error.message ?? 'Unknown error';
       });

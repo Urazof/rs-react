@@ -1,6 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit';
-import { selectQuantities } from './cartSlice';
-import { selectProductItems } from './productsSlice';
+import { selectQuantities, type WithCart } from './cartSlice';
+import { selectProductItems, selectProductsStatus, type WithProducts } from './productsSlice';
 
 export const selectCartTotalCents = createSelector(
   [selectQuantities, selectProductItems],
@@ -15,3 +15,6 @@ export const selectCartTotalCents = createSelector(
     return total;
   },
 );
+
+export const selectDisplayTotalCents = (state: WithCart & WithProducts): number | null =>
+  selectProductsStatus(state) === 'succeeded' ? selectCartTotalCents(state) : null;

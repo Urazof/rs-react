@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse, makeProduct, stubFetch } from '../test/fixtures';
 import {
   initialProductsState,
@@ -68,6 +68,7 @@ describe('productsReducer reloading and errors', () => {
     const state = productsReducer(initialProductsState, {
       type: loadProducts.rejected.type,
       error: {},
+      meta: { aborted: false },
     });
 
     expect(state.error).toBe('Unknown error');
@@ -95,6 +96,28 @@ describe('loadProducts thunk', () => {
 
     expect(selectProductsStatus(store.getState())).toBe('failed');
     expect(selectProductsError(store.getState())).toBe('Products request failed with status 500');
+  });
+
+  it('does not treat an aborted request as a failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          }),
+      ),
+    );
+    const store = makeStore();
+
+    const request = store.dispatch(loadProducts());
+    request.abort();
+    await request;
+
+    expect(selectProductsStatus(store.getState())).toBe('loading');
+    expect(selectProductsError(store.getState())).toBeNull();
   });
 });
 

@@ -52,6 +52,14 @@
 
 - **Did:** Student wrote `src/store/cartSlice.ts` (`itemAdded`, `itemRemoved`, `quantityChanged`, `selectQuantityById`, `selectQuantities`, `selectCartCount`) and `cartSlice.test.ts`. Reviewed: 17 tests pass, `pnpm lint` and `pnpm format` clean. State is `{ quantities: Record<number, number> }`.
 - **Options considered:** Not applicable to this step; the shape follows the logged store-shape decision.
-- **Decision & justification:** Student added a `MAX_QUANTITY = 99` cap on their own; justification still owed.
+- **Decision & justification:** Student added a `MAX_QUANTITY = 99` cap on their own, so that an absurd quantity cannot be entered. Tests were then changed to check same-reference results (`toBe(state)`) for no-op actions; all 35 tests pass.
 - **Concepts explained:** Immer lets reducers "mutate" a draft safely; a no-op reducer keeps the same state reference.
-- **TODO:** Justify `MAX_QUANTITY` and apply the same cap when reading from `localStorage`; `selectCartTotal` and the `products` slice.
+- **TODO:** Apply the same `MAX_QUANTITY` cap when reading from `localStorage`.
+
+## 2026-12-28 — Products slice and total selectors (student-written) reviewed
+
+- **Did:** Student wrote `src/api/products.ts`, `productsSlice.ts` (`items` dictionary + `ids` order, status `'idle' | 'loading' | 'succeeded' | 'failed'`, `loadProducts` thunk with `signal`) and `selectors.ts` (`selectCartTotalCents` via `createSelector`, in cents). After review added `selectDisplayTotalCents`, which returns `null` unless the status is `'succeeded'`, and made `rejected` ignore aborted requests (`action.meta.aborted`). 40 tests pass; lint, format and `tsc` clean.
+- **Options considered:** Where the "do not show an incomplete total" check lives: in a selector (`null` until loaded) vs in the component. Criteria: one place for the rule, testability.
+- **Decision & justification:** The check lives in `selectDisplayTotalCents`, so components cannot forget it. An aborted request is not a failure: the status stays as it was.
+- **Concepts explained:** `action.meta.aborted` in `createAsyncThunk`; `as Product[]` is an unchecked assumption about the API response.
+- **TODO:** Decide what the status should be after an abort (it stays `'loading'` with no request in flight); store with `preloadedState` and the write subscription.

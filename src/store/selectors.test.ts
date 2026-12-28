@@ -3,9 +3,13 @@ import { makeProduct } from '../test/fixtures';
 import type { Product } from '../api/products';
 import type { CartState } from './cartSlice';
 import type { ProductsState } from './productsSlice';
-import { selectCartTotalCents } from './selectors';
+import { selectCartTotalCents, selectDisplayTotalCents } from './selectors';
 
-function makeState(quantities: Record<number, number>, products: Product[]) {
+function makeState(
+  quantities: Record<number, number>,
+  products: Product[],
+  status: ProductsState['status'] = 'succeeded',
+) {
   const cart: CartState = { quantities };
   const items: ProductsState['items'] = {};
   for (const product of products) {
@@ -14,7 +18,7 @@ function makeState(quantities: Record<number, number>, products: Product[]) {
   const productsState: ProductsState = {
     items,
     ids: products.map((product) => product.id),
-    status: 'succeeded',
+    status,
     error: null,
   };
   return { cart, products: productsState };
@@ -54,4 +58,19 @@ describe('selectCartTotalCents', () => {
 
     expect(selectCartTotalCents(state)).toBe(selectCartTotalCents(state));
   });
+});
+
+describe('selectDisplayTotalCents', () => {
+  const products = [makeProduct({ id: 1, price: 10 })];
+
+  it('returns the total once the products are loaded', () => {
+    expect(selectDisplayTotalCents(makeState({ 1: 2 }, products, 'succeeded'))).toBe(2000);
+  });
+
+  it.each(['idle', 'loading', 'failed'] as const)(
+    'returns null while the status is %s',
+    (status) => {
+      expect(selectDisplayTotalCents(makeState({ 1: 2 }, products, status))).toBeNull();
+    },
+  );
 });
