@@ -14,7 +14,12 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
+import { HashRouter } from 'react-router';
 import { App } from './App.tsx';
+import './index.css';
+import { appStore } from './store/appStore';
+import { ThemeProvider } from './theme/ThemeProvider';
 
 const rootElement = document.querySelector('#root');
 if (!rootElement) {
@@ -23,6 +28,12 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <Provider store={appStore}>
+      <ThemeProvider>
+        <HashRouter>
+          <App />
+        </HashRouter>
+      </ThemeProvider>
+    </Provider>
   </StrictMode>,
 );
